@@ -118,8 +118,10 @@ export function answerDeterministically(
         citations: []
       };
     }
+    const fLabel = ts.fours === 1 ? "four" : "fours";
+    const sLabel = ts.sixes === 1 ? "six" : "sixes";
     return {
-      answer: `${ts.name} (${ts.team}) is the top scorer with ${ts.runs} runs off ${ts.balls} balls (${ts.fours} fours, ${ts.sixes} sixes, SR ${ts.strikeRate}).`,
+      answer: `${ts.name} (${ts.team}) is the top scorer with ${ts.runs} run${ts.runs === 1 ? "" : "s"} off ${ts.balls} ball${ts.balls === 1 ? "" : "s"} (${ts.fours} ${fLabel}, ${ts.sixes} ${sLabel}, SR ${ts.strikeRate}).`,
       grounded: true,
       refused: false,
       source: "deterministic",
@@ -263,8 +265,10 @@ export function answerDeterministically(
     (b) => q.includes(b.name.toLowerCase()) || b.name.toLowerCase().split(" ").some((part) => part.length > 3 && q.includes(part))
   );
   if (matchedBatter) {
+    const fLabel = matchedBatter.fours === 1 ? "four" : "fours";
+    const sLabel = matchedBatter.sixes === 1 ? "six" : "sixes";
     return {
-      answer: `${matchedBatter.name} (${matchedBatter.team}) has scored ${matchedBatter.runs} runs off ${matchedBatter.balls} balls (${matchedBatter.fours} fours, ${matchedBatter.sixes} sixes, SR ${matchedBatter.strikeRate}) — ${matchedBatter.dismissal}.`,
+      answer: `${matchedBatter.name} (${matchedBatter.team}) has scored ${matchedBatter.runs} run${matchedBatter.runs === 1 ? "" : "s"} off ${matchedBatter.balls} ball${matchedBatter.balls === 1 ? "" : "s"} (${matchedBatter.fours} ${fLabel}, ${matchedBatter.sixes} ${sLabel}, SR ${matchedBatter.strikeRate}) — ${matchedBatter.dismissal}.`,
       grounded: true,
       refused: false,
       source: "deterministic",

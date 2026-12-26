@@ -178,7 +178,11 @@ export function ScoreboardCard({ match, scorecard, inningsSummaries }: Props) {
       {/* This over ball chips */}
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-          Over {scorecard.currentOver}:
+          Over{" "}
+          {!scorecard.currentOverStarted && scorecard.currentOverBalls.length > 0
+            ? Math.max(1, scorecard.currentOver - 1)
+            : scorecard.currentOver}
+          :
         </span>
         {scorecard.currentOverBalls.length === 0 ? (
           <span className="text-xs text-slate-500">First ball coming up...</span>
