@@ -162,7 +162,7 @@ export class BallSimulator {
       `[simulator] Starting ${INTERNATIONAL_FIXTURES.length} live international fixtures (demo=${config.ballIntervalMs}ms, overs=${config.oversPerInnings})`
     );
     INTERNATIONAL_FIXTURES.forEach((fixture, idx) => {
-      const intervalMs = fixture.id === "demo" ? config.ballIntervalMs : Math.max(3800, config.ballIntervalMs + 1500);
+      const intervalMs = fixture.id === "demo" ? config.ballIntervalMs : Math.max(4800, config.ballIntervalMs + 2500);
       // Stagger secondary matches slightly so ticks spread evenly across event loop
       const kickOff = setTimeout(() => {
         if (this.stopped) return;

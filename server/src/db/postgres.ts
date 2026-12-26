@@ -61,6 +61,7 @@ function mapMatch(row: Record<string, unknown>): MatchRecord {
     teamB: String(row.team_b),
     teamBShort: String(row.team_b_short),
     category: row.category === "women" ? "women" : "men",
+    format: (row.format ? String(row.format) : "t20i") as MatchRecord["format"],
     oversPerInnings: Number(row.overs_per_innings),
     status: row.status as MatchRecord["status"],
     loopNumber: Number(row.loop_number),
@@ -160,6 +161,7 @@ export class PostgresRepository implements MatchRepository {
         team_b TEXT NOT NULL,
         team_b_short TEXT NOT NULL,
         category TEXT NOT NULL DEFAULT 'men',
+        format TEXT NOT NULL DEFAULT 't20i',
         overs_per_innings INTEGER NOT NULL,
         status TEXT NOT NULL,
         loop_number INTEGER NOT NULL DEFAULT 1,
@@ -234,6 +236,7 @@ export class PostgresRepository implements MatchRepository {
 
       CREATE INDEX IF NOT EXISTS idx_chat_match_time ON chat_messages(match_id, created_at DESC);
       ALTER TABLE matches ADD COLUMN IF NOT EXISTS category TEXT NOT NULL DEFAULT 'men';
+      ALTER TABLE matches ADD COLUMN IF NOT EXISTS format TEXT NOT NULL DEFAULT 't20i';
       ALTER TABLE matches ADD COLUMN IF NOT EXISTS context_json TEXT;
     `);
   }
@@ -297,9 +300,9 @@ export class PostgresRepository implements MatchRepository {
   async upsertMatch(match: MatchRecord): Promise<void> {
     await this.pool.query(
       `INSERT INTO matches (
-        id, title, short_title, venue, team_a, team_a_short, team_b, team_b_short, category,
+        id, title, short_title, venue, team_a, team_a_short, team_b, team_b_short, category, format,
         overs_per_innings, status, loop_number, current_innings, last_seq, innings_summaries_json, context_json, updated_at
-      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
       ON CONFLICT(id) DO UPDATE SET
         title = EXCLUDED.title,
         short_title = EXCLUDED.short_title,
@@ -309,6 +312,7 @@ export class PostgresRepository implements MatchRepository {
         team_b = EXCLUDED.team_b,
         team_b_short = EXCLUDED.team_b_short,
         category = EXCLUDED.category,
+        format = EXCLUDED.format,
         overs_per_innings = EXCLUDED.overs_per_innings,
         context_json = COALESCE(EXCLUDED.context_json, matches.context_json),
         updated_at = EXCLUDED.updated_at`,
@@ -322,6 +326,7 @@ export class PostgresRepository implements MatchRepository {
         match.teamB,
         match.teamBShort,
         match.category,
+        match.format,
         match.oversPerInnings,
         match.status,
         match.loopNumber,

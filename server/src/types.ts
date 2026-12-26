@@ -2,6 +2,8 @@ export type UserRole = "fan" | "admin";
 
 export type GenderCategory = "men" | "women";
 
+export type MatchFormat = "t20i" | "odi" | "test" | "ipl" | "bbl" | "sa20";
+
 export type ExtraType = "wide" | "no_ball" | "bye" | "leg_bye" | null;
 
 export type PredictionBucket = "0-5" | "6-10" | "11+";
@@ -119,6 +121,7 @@ export interface MatchRecord {
   teamB: string;
   teamBShort: string;
   category: GenderCategory;
+  format: MatchFormat;
   oversPerInnings: number;
   status: MatchStatus;
   loopNumber: number;

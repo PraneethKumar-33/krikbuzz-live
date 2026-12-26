@@ -55,6 +55,7 @@ function mapMatch(row: Record<string, unknown>): MatchRecord {
     teamB: String(row.team_b),
     teamBShort: String(row.team_b_short),
     category: (row.category === "women" ? "women" : "men"),
+    format: (row.format ? String(row.format) : "t20i") as MatchRecord["format"],
     oversPerInnings: Number(row.overs_per_innings),
     status: row.status as MatchRecord["status"],
     loopNumber: Number(row.loop_number),
@@ -153,6 +154,7 @@ export class SqliteRepository implements MatchRepository {
         team_b TEXT NOT NULL,
         team_b_short TEXT NOT NULL,
         category TEXT NOT NULL DEFAULT 'men',
+        format TEXT NOT NULL DEFAULT 't20i',
         overs_per_innings INTEGER NOT NULL,
         status TEXT NOT NULL,
         loop_number INTEGER NOT NULL DEFAULT 1,
@@ -239,6 +241,11 @@ export class SqliteRepository implements MatchRepository {
     } catch {
       // column already exists
     }
+    try {
+      this.db.exec("ALTER TABLE matches ADD COLUMN format TEXT NOT NULL DEFAULT 't20i';");
+    } catch {
+      // column already exists
+    }
   }
 
   async close(): Promise<void> {
@@ -310,9 +317,9 @@ export class SqliteRepository implements MatchRepository {
     this.db
       .prepare(
         `INSERT INTO matches (
-          id, title, short_title, venue, team_a, team_a_short, team_b, team_b_short, category,
+          id, title, short_title, venue, team_a, team_a_short, team_b, team_b_short, category, format,
           overs_per_innings, status, loop_number, current_innings, last_seq, innings_summaries_json, context_json, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET
           title = excluded.title,
           short_title = excluded.short_title,
@@ -322,6 +329,7 @@ export class SqliteRepository implements MatchRepository {
           team_b = excluded.team_b,
           team_b_short = excluded.team_b_short,
           category = excluded.category,
+          format = excluded.format,
           overs_per_innings = excluded.overs_per_innings,
           context_json = COALESCE(excluded.context_json, matches.context_json),
           updated_at = excluded.updated_at`
@@ -336,6 +344,7 @@ export class SqliteRepository implements MatchRepository {
         match.teamB,
         match.teamBShort,
         match.category,
+        match.format,
         match.oversPerInnings,
         match.status,
         match.loopNumber,

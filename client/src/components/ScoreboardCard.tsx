@@ -81,13 +81,23 @@ export function ScoreboardCard({
             {statusLabel}
           </span>
           <span
-            className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
-              match.category === "women"
-                ? "bg-fuchsia-500/15 text-fuchsia-300 ring-1 ring-fuchsia-500/30"
-                : "bg-sky-500/15 text-sky-300 ring-1 ring-sky-500/30"
+            className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ring-1 ${
+              match.format === "test"
+                ? "bg-amber-500/15 text-amber-300 ring-amber-500/30"
+                : match.format === "odi"
+                  ? "bg-indigo-500/15 text-indigo-300 ring-indigo-500/30"
+                  : match.format === "ipl"
+                    ? "bg-blue-500/15 text-blue-300 ring-blue-500/30"
+                    : match.format === "bbl"
+                      ? "bg-pink-500/15 text-pink-300 ring-pink-500/30"
+                      : match.format === "sa20"
+                        ? "bg-orange-500/15 text-orange-300 ring-orange-500/30"
+                        : match.category === "women"
+                          ? "bg-fuchsia-500/15 text-fuchsia-300 ring-fuchsia-500/30"
+                          : "bg-sky-500/15 text-sky-300 ring-sky-500/30"
             }`}
           >
-            {match.category === "women" ? "Women's T20I" : "Men's T20I"}
+            {match.context?.formatLabel || (match.category === "women" ? "Women's T20I" : "Men's T20I")}
           </span>
           <span className="truncate">{match.context?.seriesLabel || match.venue}</span>
         </div>

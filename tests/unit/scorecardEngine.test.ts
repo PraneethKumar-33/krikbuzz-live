@@ -111,6 +111,7 @@ describe("scorecardEngine", () => {
       teamB: "Australia",
       teamBShort: "AUS",
       category: "men",
+      format: "t20i",
       oversPerInnings: 6,
       status: "live",
       loopNumber: 1,

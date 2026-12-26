@@ -1,13 +1,24 @@
+import type { MatchFormat, MatchListItem } from "../types";
 import { TeamFlag } from "./TeamFlag";
-import type { GenderCategory, MatchListItem } from "../types";
+
+export type MatchFilterKey = "all" | MatchFormat | "women";
 
 interface Props {
   matches: MatchListItem[];
   activeMatchId: string;
-  filter: "all" | GenderCategory;
-  onFilterChange: (next: "all" | GenderCategory) => void;
+  filter: MatchFilterKey;
+  onFilterChange: (next: MatchFilterKey) => void;
   onSelectMatch: (matchId: string) => void;
 }
+
+const FORMAT_BADGE: Record<MatchFormat, { label: string; cls: string }> = {
+  t20i: { label: "T20I", cls: "bg-sky-500/15 text-sky-300 ring-sky-500/30" },
+  odi: { label: "ODI", cls: "bg-indigo-500/15 text-indigo-300 ring-indigo-500/30" },
+  test: { label: "TEST · WTC", cls: "bg-amber-500/15 text-amber-300 ring-amber-500/30" },
+  ipl: { label: "IPL", cls: "bg-blue-500/15 text-blue-300 ring-blue-500/30" },
+  bbl: { label: "BBL", cls: "bg-pink-500/15 text-pink-300 ring-pink-500/30" },
+  sa20: { label: "SA20", cls: "bg-orange-500/15 text-orange-300 ring-orange-500/30" }
+};
 
 export function MatchSelector({
   matches,
@@ -19,25 +30,33 @@ export function MatchSelector({
   if (matches.length === 0) return null;
 
   const visible =
-    filter === "all" ? matches : matches.filter((m) => m.category === filter);
+    filter === "all"
+      ? matches
+      : filter === "women"
+        ? matches.filter((m) => m.category === "women")
+        : matches.filter((m) => (m.format || "t20i") === filter);
+
+  const filters: Array<{ key: MatchFilterKey; label: string }> = [
+    { key: "all", label: `All (${matches.length})` },
+    { key: "t20i", label: "T20I" },
+    { key: "odi", label: "ODI" },
+    { key: "test", label: "Test" },
+    { key: "ipl", label: "IPL" },
+    { key: "bbl", label: "BBL" },
+    { key: "sa20", label: "SA20" },
+    { key: "women", label: "Women's" }
+  ];
 
   return (
-    <section aria-label="International matches" className="mb-4 space-y-2.5">
-      {/* Men / Women filter pills */}
+    <section aria-label="All live matches by format and league" className="mb-4 space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 rounded-xl bg-stadium-900 p-1 ring-1 ring-slate-800/80">
-          {(
-            [
-              { key: "all", label: `All (${matches.length})` },
-              { key: "men", label: "Men's" },
-              { key: "women", label: "Women's" }
-            ] as const
-          ).map((item) => (
+        <div className="flex items-center gap-1 overflow-x-auto rounded-xl bg-stadium-900 p-1 ring-1 ring-slate-800/80">
+          {filters.map((item) => (
             <button
               key={item.key}
               type="button"
               onClick={() => onFilterChange(item.key)}
-              className={`rounded-lg px-3 py-1 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
+              className={`shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
                 filter === item.key
                   ? "bg-emerald-500 text-slate-950"
                   : "text-slate-400 hover:text-white"
@@ -47,8 +66,8 @@ export function MatchSelector({
             </button>
           ))}
         </div>
-        <span className="text-[11px] text-slate-500">
-          International T20I Match Centre
+        <span className="hidden text-[11px] text-slate-500 sm:inline">
+          International &amp; Franchise Match Centre
         </span>
       </div>
 
@@ -56,27 +75,31 @@ export function MatchSelector({
       <div className="flex gap-2.5 overflow-x-auto pb-1">
         {visible.map((m) => {
           const isActive = m.id === activeMatchId;
+          const badge = FORMAT_BADGE[m.format || "t20i"] || FORMAT_BADGE.t20i;
           return (
             <button
               key={m.id}
               type="button"
               onClick={() => onSelectMatch(m.id)}
-              className={`min-w-[210px] shrink-0 rounded-xl border p-3 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 sm:min-w-[230px] ${
+              className={`min-w-[220px] shrink-0 rounded-xl border p-3 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 sm:min-w-[235px] ${
                 isActive
                   ? "border-emerald-500/60 bg-gradient-to-br from-emerald-500/15 to-stadium-900 shadow-md shadow-emerald-950/30"
-                  : "border-slate-800 bg-stadium-900/80 hover:border-slate-700 hover:bg-stadium-850"
+                  : "border-slate-800 bg-stadium-900/85 hover:border-slate-700 hover:bg-stadium-850"
               }`}
             >
               <div className="flex items-center justify-between gap-2 text-[10px]">
-                <span
-                  className={`rounded px-1.5 py-0.5 font-bold uppercase tracking-wider ${
-                    m.category === "women"
-                      ? "bg-fuchsia-500/15 text-fuchsia-300 ring-1 ring-fuchsia-500/30"
-                      : "bg-sky-500/15 text-sky-300 ring-1 ring-sky-500/30"
-                  }`}
-                >
-                  {m.category === "women" ? "Women's T20I" : "Men's T20I"}
-                </span>
+                <div className="flex items-center gap-1">
+                  <span
+                    className={`rounded px-1.5 py-0.5 font-bold uppercase tracking-wider ring-1 ${badge.cls}`}
+                  >
+                    {badge.label}
+                  </span>
+                  {m.category === "women" && (
+                    <span className="rounded bg-fuchsia-500/15 px-1.5 py-0.5 font-bold text-fuchsia-300 ring-1 ring-fuchsia-500/30">
+                      W
+                    </span>
+                  )}
+                </div>
                 <span className="inline-flex items-center gap-1 font-semibold text-emerald-300">
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse-dot" />
                   {m.status === "toss"

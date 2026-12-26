@@ -1,5 +1,6 @@
 export type UserRole = "fan" | "admin";
 export type GenderCategory = "men" | "women";
+export type MatchFormat = "t20i" | "odi" | "test" | "ipl" | "bbl" | "sa20";
 export type PredictionBucket = "0-5" | "6-10" | "11+";
 export type MatchStatus =
   | "toss"
@@ -105,6 +106,7 @@ export interface MatchInfo {
   teamB: string;
   teamBShort: string;
   category: GenderCategory;
+  format: MatchFormat;
   oversPerInnings: number;
   status: MatchStatus;
   loopNumber: number;

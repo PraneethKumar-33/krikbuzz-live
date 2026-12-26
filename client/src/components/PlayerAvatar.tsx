@@ -17,7 +17,20 @@ const JERSEY_PALETTE: Record<string, { primary: string; secondary: string; colla
   SA: { primary: "#16a34a", secondary: "#15803d", collar: "#facc15" },
   "SA-W": { primary: "#16a34a", secondary: "#15803d", collar: "#facc15" },
   NZ: { primary: "#334155", secondary: "#0f172a", collar: "#cbd5e1" },
-  "NZ-W": { primary: "#334155", secondary: "#0f172a", collar: "#cbd5e1" }
+  "NZ-W": { primary: "#334155", secondary: "#0f172a", collar: "#cbd5e1" },
+  PAK: { primary: "#15803d", secondary: "#064e3b", collar: "#bef264" },
+  SL: { primary: "#1d4ed8", secondary: "#1e3a8a", collar: "#facc15" },
+  WI: { primary: "#881337", secondary: "#4c0519", collar: "#facc15" },
+  AFG: { primary: "#1d4ed8", secondary: "#0f172a", collar: "#ef4444" },
+  BAN: { primary: "#047857", secondary: "#064e3b", collar: "#ef4444" },
+  MI: { primary: "#0284c7", secondary: "#1e3a8a", collar: "#f59e0b" },
+  CSK: { primary: "#facc15", secondary: "#ca8a04", collar: "#0284c7" },
+  RCB: { primary: "#dc2626", secondary: "#450a0a", collar: "#f59e0b" },
+  KKR: { primary: "#6d28d9", secondary: "#3b0764", collar: "#f59e0b" },
+  SIX: { primary: "#db2777", secondary: "#831843", collar: "#f8fafc" },
+  SCO: { primary: "#ea580c", secondary: "#7c2d12", collar: "#0f172a" },
+  MICT: { primary: "#0369a1", secondary: "#0c4a6e", collar: "#fbbf24" },
+  SEC: { primary: "#f97316", secondary: "#9a3412", collar: "#0f172a" }
 };
 
 /**
