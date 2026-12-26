@@ -10,7 +10,7 @@ export function BallFeed({ balls }: Props) {
   return (
     <section
       aria-label="Ball by ball commentary"
-      className="rounded-2xl border border-slate-800/90 bg-stadium-900/90 p-4 shadow-lg shadow-black/30"
+      className="crex-card rounded-2xl p-4"
     >
       <div className="mb-3 flex items-center justify-between">
         <h2 className="text-sm font-bold tracking-tight text-white">Ball-by-Ball Feed</h2>

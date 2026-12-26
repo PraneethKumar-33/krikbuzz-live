@@ -1,19 +1,25 @@
 import { useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
-import type { Scorecard } from "../types";
+import type { MatchInfo, Scorecard } from "../types";
+import { PlayerAvatar } from "./PlayerAvatar";
+import type { SelectedPlayerRef } from "./PlayerModal";
 
 interface Props {
+  match: MatchInfo;
   scorecard: Scorecard;
+  onSelectPlayer: (player: SelectedPlayerRef) => void;
 }
 
-export function ScorecardTables({ scorecard }: Props) {
+export function ScorecardTables({ match, scorecard, onSelectPlayer }: Props) {
   const [open, setOpen] = useState(false);
   const [viewInn, setViewInn] = useState<1 | 2>(scorecard.currentInnings === 2 ? 2 : 1);
 
   const inn = viewInn === 2 && scorecard.innings2 ? scorecard.innings2 : scorecard.innings1;
+  const batShort = inn.battingTeam === match.teamA ? match.teamAShort : match.teamBShort;
+  const bowlShort = inn.bowlingTeam === match.teamA ? match.teamAShort : match.teamBShort;
 
   return (
-    <section className="rounded-2xl border border-slate-800/90 bg-stadium-900/90 shadow-lg shadow-black/30">
+    <section className="crex-card rounded-2xl">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
@@ -30,9 +36,10 @@ export function ScorecardTables({ scorecard }: Props) {
       {open && (
         <div className="border-t border-slate-800 p-4 space-y-4">
           {scorecard.innings2 && (
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {([1, 2] as const).map((n) => {
-                const label = n === 1 ? scorecard.innings1.battingTeam : scorecard.innings2!.battingTeam;
+                const label =
+                  n === 1 ? scorecard.innings1.battingTeam : scorecard.innings2!.battingTeam;
                 return (
                   <button
                     key={n}
@@ -53,7 +60,7 @@ export function ScorecardTables({ scorecard }: Props) {
 
           {/* Batting table */}
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[360px] text-left text-xs">
+            <table className="w-full min-w-[380px] text-left text-xs">
               <thead className="border-b border-slate-800 text-[10px] uppercase tracking-wider text-slate-400">
                 <tr>
                   <th className="py-2 pr-2">Batter</th>
@@ -68,11 +75,26 @@ export function ScorecardTables({ scorecard }: Props) {
                 {inn.batters.map((b) => (
                   <tr key={b.name} className={b.onStrike ? "bg-emerald-500/5" : ""}>
                     <td className="py-2 pr-2">
-                      <div className="font-medium text-slate-100">
-                        {b.name}
-                        {b.onStrike && <span className="ml-1 text-emerald-400">*</span>}
-                      </div>
-                      <div className="text-[10px] text-slate-500">{b.dismissal}</div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onSelectPlayer({
+                            name: b.name,
+                            teamName: inn.battingTeam,
+                            teamShort: batShort
+                          })
+                        }
+                        className="group flex items-center gap-2 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 rounded-md"
+                      >
+                        <PlayerAvatar name={b.name} teamShort={batShort} size="xs" />
+                        <span>
+                          <span className="block font-semibold text-slate-100 group-hover:text-emerald-300 group-hover:underline">
+                            {b.name}
+                            {b.onStrike && <span className="ml-1 text-emerald-400">*</span>}
+                          </span>
+                          <span className="block text-[10px] text-slate-500">{b.dismissal}</span>
+                        </span>
+                      </button>
                     </td>
                     <td className="tabular px-2 py-2 text-right font-bold text-white">{b.runs}</td>
                     <td className="tabular px-2 py-2 text-right text-slate-300">{b.balls}</td>
@@ -97,7 +119,7 @@ export function ScorecardTables({ scorecard }: Props) {
 
           {/* Bowling table */}
           <div className="overflow-x-auto border-t border-slate-800 pt-3">
-            <table className="w-full min-w-[320px] text-left text-xs">
+            <table className="w-full min-w-[340px] text-left text-xs">
               <thead className="border-b border-slate-800 text-[10px] uppercase tracking-wider text-slate-400">
                 <tr>
                   <th className="py-2 pr-2">Bowler</th>
@@ -110,7 +132,24 @@ export function ScorecardTables({ scorecard }: Props) {
               <tbody className="divide-y divide-slate-800/60">
                 {inn.bowlers.map((bw) => (
                   <tr key={bw.name}>
-                    <td className="py-2 pr-2 font-medium text-slate-100">{bw.name}</td>
+                    <td className="py-2 pr-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onSelectPlayer({
+                            name: bw.name,
+                            teamName: inn.bowlingTeam,
+                            teamShort: bowlShort
+                          })
+                        }
+                        className="group flex items-center gap-2 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded-md"
+                      >
+                        <PlayerAvatar name={bw.name} teamShort={bowlShort} size="xs" />
+                        <span className="font-semibold text-slate-100 group-hover:text-sky-300 group-hover:underline">
+                          {bw.name}
+                        </span>
+                      </button>
+                    </td>
                     <td className="tabular px-2 py-2 text-right text-slate-300">{bw.overs}</td>
                     <td className="tabular px-2 py-2 text-right text-slate-300">{bw.runs}</td>
                     <td className="tabular px-2 py-2 text-right font-bold text-emerald-300">

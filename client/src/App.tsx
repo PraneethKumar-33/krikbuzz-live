@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Activity,
   Award,
@@ -16,11 +16,13 @@ import {
 import { AdminControls } from "./components/AdminControls";
 import { AskPanel } from "./components/AskPanel";
 import { AuthModal } from "./components/AuthModal";
+import { classifyBallEvent, type BallEventBanner } from "./components/BallEventOverlay";
 import { BallFeed } from "./components/BallFeed";
 import { ChatPanel } from "./components/ChatPanel";
 import { LeaderboardPanel } from "./components/LeaderboardPanel";
 import { MatchConditionsCard } from "./components/MatchConditionsCard";
 import { MatchSelector } from "./components/MatchSelector";
+import { PlayerModal, type SelectedPlayerRef } from "./components/PlayerModal";
 import { PredictionsPanel } from "./components/PredictionsPanel";
 import { ScoreboardCard } from "./components/ScoreboardCard";
 import { ScorecardTables } from "./components/ScorecardTables";
@@ -43,6 +45,10 @@ export default function App() {
   const [desktopTab, setDesktopTab] = useState<SideTabKey>("predict");
   const [wicketAlertsEnabled, setWicketAlertsEnabled] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [selectedPlayer, setSelectedPlayer] = useState<SelectedPlayerRef | null>(null);
+  const [eventBanner, setEventBanner] = useState<BallEventBanner | null>(null);
+  const lastAnimatedSeqRef = useRef<number>(0);
+  const eventTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -97,6 +103,34 @@ export default function App() {
   );
 
   const stream = useMatchStream(activeMatchId, handleWicket);
+
+  // Reset event animation guard when switching matches
+  useEffect(() => {
+    lastAnimatedSeqRef.current = 0;
+    setEventBanner(null);
+    setSelectedPlayer(null);
+  }, [activeMatchId]);
+
+  // Trigger dramatic CREX-style SIX / FOUR / WICKET overlay when a new ball lands
+  const latestBall = stream.balls[0] || null;
+  useEffect(() => {
+    if (!latestBall) return;
+    if (lastAnimatedSeqRef.current === 0) {
+      // First load — record current seq without replaying an old banner
+      lastAnimatedSeqRef.current = latestBall.seq;
+      return;
+    }
+    if (latestBall.seq <= lastAnimatedSeqRef.current) return;
+    lastAnimatedSeqRef.current = latestBall.seq;
+
+    const banner = classifyBallEvent(latestBall);
+    if (!banner) return;
+    setEventBanner(banner);
+    if (eventTimerRef.current !== null) clearTimeout(eventTimerRef.current);
+    eventTimerRef.current = window.setTimeout(() => {
+      setEventBanner((prev) => (prev?.seq === banner.seq ? null : prev));
+    }, 2400);
+  }, [latestBall]);
 
   useEffect(() => {
     if ("Notification" in window && Notification.permission === "granted") {
@@ -336,13 +370,24 @@ export default function App() {
                 match={stream.match}
                 scorecard={stream.scorecard}
                 inningsSummaries={stream.inningsSummaries}
+                latestBall={latestBall}
+                eventBanner={eventBanner}
+                onSelectPlayer={setSelectedPlayer}
               />
 
-              <MatchConditionsCard match={stream.match} scorecard={stream.scorecard} />
+              <MatchConditionsCard
+                match={stream.match}
+                scorecard={stream.scorecard}
+                onSelectPlayer={setSelectedPlayer}
+              />
 
               {user?.role === "admin" && <AdminControls matchId={activeMatchId} />}
 
-              <ScorecardTables scorecard={stream.scorecard} />
+              <ScorecardTables
+                match={stream.match}
+                scorecard={stream.scorecard}
+                onSelectPlayer={setSelectedPlayer}
+              />
 
               <BallFeed balls={stream.balls} />
             </div>
@@ -362,7 +407,7 @@ export default function App() {
                 </span>
               </div>
 
-              <div className="sticky top-[4.5rem] rounded-2xl border border-slate-800/90 bg-stadium-900/90 p-4 shadow-xl shadow-black/30">
+              <div className="crex-card sticky top-[4.5rem] rounded-2xl p-4">
                 {/* Desktop tab switcher */}
                 <div role="tablist" className="mb-4 hidden grid-cols-4 gap-1 rounded-xl bg-slate-950/90 p-1 lg:grid">
                   {sideTabs.map(({ key, label, Icon }) => (
@@ -436,6 +481,15 @@ export default function App() {
           showToast(`Welcome, ${u.name}!`);
         }}
       />
+
+      {stream.match && stream.scorecard && (
+        <PlayerModal
+          selected={selectedPlayer}
+          match={stream.match}
+          scorecard={stream.scorecard}
+          onClose={() => setSelectedPlayer(null)}
+        />
+      )}
     </div>
   );
 }

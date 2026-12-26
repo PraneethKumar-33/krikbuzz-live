@@ -1,16 +1,33 @@
 import { Flame, Sparkles, Trophy } from "lucide-react";
 import { getTeamColor } from "../lib/flags";
 import { chipColorClass } from "../lib/format";
+import type { Ball, InningsSummary, MatchInfo, Scorecard } from "../types";
+import {
+  BallEventOverlay,
+  BallSpotlightOrb,
+  type BallEventBanner
+} from "./BallEventOverlay";
+import { PlayerAvatar } from "./PlayerAvatar";
+import type { SelectedPlayerRef } from "./PlayerModal";
 import { TeamFlag } from "./TeamFlag";
-import type { InningsSummary, MatchInfo, Scorecard } from "../types";
 
 interface Props {
   match: MatchInfo;
   scorecard: Scorecard;
   inningsSummaries: InningsSummary[];
+  latestBall: Ball | null;
+  eventBanner: BallEventBanner | null;
+  onSelectPlayer: (player: SelectedPlayerRef) => void;
 }
 
-export function ScoreboardCard({ match, scorecard, inningsSummaries }: Props) {
+export function ScoreboardCard({
+  match,
+  scorecard,
+  inningsSummaries,
+  latestBall,
+  eventBanner,
+  onSelectPlayer
+}: Props) {
   const active = scorecard.activeInnings;
   const striker = active.batters.find((b) => b.name === active.currentStriker);
   const nonStriker = active.batters.find((b) => b.name === active.currentNonStriker);
@@ -25,6 +42,11 @@ export function ScoreboardCard({ match, scorecard, inningsSummaries }: Props) {
   const colorA = getTeamColor(wp.teamAShort);
   const colorB = getTeamColor(wp.teamBShort);
 
+  const projectedScore =
+    scorecard.currentInnings === 1 && scorecard.legalBalls >= 3
+      ? Math.round(scorecard.runRate * scorecard.oversPerInnings)
+      : null;
+
   const statusLabel =
     scorecard.status === "toss"
       ? "COIN TOSS"
@@ -36,12 +58,20 @@ export function ScoreboardCard({ match, scorecard, inningsSummaries }: Props) {
             ? "FINAL"
             : `LIVE · INN ${scorecard.currentInnings}`;
 
+  // Over-by-over Manhattan chart data
+  const overs = active.oversBreakdown;
+  const maxOverRuns = Math.max(12, ...overs.map((o) => o.runs));
+
   return (
     <section
       aria-label="Live scoreboard"
-      className="relative overflow-hidden rounded-2xl border border-slate-800/90 bg-gradient-to-br from-stadium-850 via-stadium-900 to-stadium-950 p-4 shadow-xl shadow-black/40 sm:p-5"
+      className="crex-card relative overflow-hidden rounded-2xl p-4 sm:p-5"
     >
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-emerald-500/0 via-emerald-400/80 to-sky-400/0" />
+      {/* Dramatic CREX-style SIX / FOUR / WICKET overlay */}
+      <BallEventOverlay event={eventBanner} />
+
+      {/* Top glow edge */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-emerald-500/0 via-emerald-400/90 to-sky-400/0" />
 
       {/* Match Header */}
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
@@ -62,30 +92,30 @@ export function ScoreboardCard({ match, scorecard, inningsSummaries }: Props) {
           <span className="truncate">{match.context?.seriesLabel || match.venue}</span>
         </div>
         <span className="font-mono text-[11px] text-slate-500">
-          {scorecard.oversPerInnings} OV · Loop #{scorecard.loopNumber} · Seq #{scorecard.lastSeq}
+          {scorecard.oversPerInnings} OV · #{scorecard.lastSeq}
         </span>
       </div>
 
-      {/* Main Scoreline */}
-      <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <div className="flex items-center gap-2">
+      {/* Main Scoreline + CREX Live Spotlight Orb */}
+      <div className="mt-4 flex items-center justify-between gap-4">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
             <TeamFlag shortName={batShort} size="lg" />
             <span className="rounded-md bg-slate-800 px-2 py-0.5 text-xs font-bold tracking-wide text-slate-200 ring-1 ring-slate-700">
               {batShort}
             </span>
-            <h1 className="text-base font-semibold text-slate-100 sm:text-lg">
+            <h1 className="truncate text-base font-bold text-white sm:text-lg">
               {active.battingTeam}
             </h1>
-            <span className="inline-flex items-center gap-1.5 text-xs text-slate-500">
+            <span className="inline-flex items-center gap-1.5 text-xs text-slate-400">
               vs <TeamFlag shortName={bowlShort} size="sm" /> {bowlShort}
             </span>
           </div>
 
-          <div className="mt-1.5 flex items-baseline gap-3">
-            <span className="tabular text-4xl font-extrabold tracking-tight text-white sm:text-5xl">
+          <div className="mt-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <span className="tabular text-4xl font-black tracking-tight text-white sm:text-5xl">
               {scorecard.runs}
-              <span className="text-slate-400">/</span>
+              <span className="text-slate-500">/</span>
               {scorecard.wickets}
             </span>
             <span className="tabular text-lg font-semibold text-slate-300">
@@ -96,46 +126,45 @@ export function ScoreboardCard({ match, scorecard, inningsSummaries }: Props) {
               )
             </span>
           </div>
-        </div>
 
-        {/* Rates */}
-        <div className="flex flex-wrap items-center gap-2 sm:flex-col sm:items-end">
-          <div className="flex items-center gap-2">
-            <div className="rounded-xl bg-stadium-800/80 px-3 py-1.5 ring-1 ring-slate-700/80">
-              <div className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
-                CRR
-              </div>
-              <div className="tabular text-sm font-bold text-emerald-300">
-                {scorecard.runRate.toFixed(2)}
-              </div>
-            </div>
+          {/* Rates row */}
+          <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs">
+            <span className="inline-flex items-center gap-1.5 rounded-lg bg-slate-800/80 px-2.5 py-1 ring-1 ring-slate-700/70">
+              <span className="text-[10px] font-semibold text-slate-400">CRR</span>
+              <strong className="tabular text-emerald-300">{scorecard.runRate.toFixed(2)}</strong>
+            </span>
+            {projectedScore !== null && (
+              <span className="inline-flex items-center gap-1.5 rounded-lg bg-sky-500/10 px-2.5 py-1 ring-1 ring-sky-500/25">
+                <span className="text-[10px] font-semibold text-sky-300/80">PROJ</span>
+                <strong className="tabular text-sky-200">{projectedScore}</strong>
+              </span>
+            )}
             {scorecard.requiredRunRate !== null && !scorecard.resultText && (
-              <div className="rounded-xl bg-amber-500/10 px-3 py-1.5 ring-1 ring-amber-500/30">
-                <div className="text-[10px] font-medium uppercase tracking-wider text-amber-300/80">
-                  RRR
-                </div>
-                <div className="tabular text-sm font-bold text-amber-300">
+              <span className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500/10 px-2.5 py-1 ring-1 ring-amber-500/30">
+                <span className="text-[10px] font-semibold text-amber-300/80">RRR</span>
+                <strong className="tabular text-amber-300">
                   {scorecard.requiredRunRate.toFixed(2)}
-                </div>
-              </div>
+                </strong>
+              </span>
+            )}
+            {scorecard.innings2 && scorecard.target !== null && (
+              <span className="text-[11px] text-slate-400">
+                {scorecard.innings1.battingTeam}{" "}
+                <strong className="tabular text-slate-200">
+                  {scorecard.innings1.runs}/{scorecard.innings1.wickets}
+                </strong>{" "}
+                · Target <strong className="tabular text-amber-300">{scorecard.target}</strong>
+              </span>
             )}
           </div>
-
-          {scorecard.innings2 && scorecard.target !== null && (
-            <p className="text-xs text-slate-400">
-              {scorecard.innings1.battingTeam}:{" "}
-              <span className="tabular font-semibold text-slate-200">
-                {scorecard.innings1.runs}/{scorecard.innings1.wickets}
-              </span>{" "}
-              ({scorecard.innings1.overs}) · Target{" "}
-              <span className="tabular font-semibold text-amber-300">{scorecard.target}</span>
-            </p>
-          )}
         </div>
+
+        {/* Iconic CREX Ball Outcome Spotlight Orb */}
+        <BallSpotlightOrb ball={latestBall} />
       </div>
 
       {/* Live Win Probability Bar */}
-      <div className="mt-4 rounded-xl border border-slate-800/80 bg-slate-950/60 p-3">
+      <div className="mt-4 rounded-xl border border-slate-800/80 bg-slate-950/65 p-3">
         <div className="flex items-center justify-between gap-2 text-[11px]">
           <span className={`inline-flex items-center gap-1.5 tabular font-bold ${colorA.text}`}>
             <TeamFlag shortName={wp.teamAShort} size="sm" /> {wp.teamAShort} {wp.teamAPct}%
@@ -177,75 +206,147 @@ export function ScoreboardCard({ match, scorecard, inningsSummaries }: Props) {
         </div>
       ) : null}
 
-      {/* Batters & Bowler strip */}
-      <div className="mt-4 grid grid-cols-1 gap-2 rounded-xl bg-slate-900/70 p-3 ring-1 ring-slate-800/80 sm:grid-cols-2">
-        <div className="space-y-1.5 text-xs">
+      {/* Batters & Bowler strip WITH clickable Player Avatars */}
+      <div className="mt-4 grid grid-cols-1 gap-2.5 rounded-xl bg-slate-900/75 p-3 ring-1 ring-slate-800/80 sm:grid-cols-2">
+        <div className="space-y-2 text-xs">
           {[striker, nonStriker].map(
             (b, i) =>
               b && (
-                <div key={b.name} className="flex items-center justify-between gap-2">
-                  <span className="truncate font-medium text-slate-200">
-                    {b.name}
-                    {b.onStrike && (
-                      <span className="ml-1 font-bold text-emerald-400" aria-label="on strike">
-                        *
+                <button
+                  key={b.name}
+                  type="button"
+                  onClick={() =>
+                    onSelectPlayer({
+                      name: b.name,
+                      teamName: active.battingTeam,
+                      teamShort: batShort
+                    })
+                  }
+                  className="group flex w-full items-center justify-between gap-2 rounded-lg p-1 text-left transition hover:bg-slate-800/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+                >
+                  <span className="flex min-w-0 items-center gap-2">
+                    <PlayerAvatar name={b.name} teamShort={batShort} size="sm" />
+                    <span className="min-w-0">
+                      <span className="block truncate font-semibold text-slate-100 group-hover:text-emerald-300">
+                        {b.name}
+                        {b.onStrike && (
+                          <span className="ml-1 font-bold text-emerald-400" aria-label="on strike">
+                            *
+                          </span>
+                        )}
                       </span>
-                    )}
-                    {i === 0 && !b.onStrike && striker?.out && (
-                      <span className="ml-1 text-[10px] text-red-400">(out)</span>
-                    )}
+                      <span className="block text-[10px] text-slate-500">
+                        {b.fours}×4 · {b.sixes}×6 · SR {b.strikeRate}
+                        {i === 0 && !b.onStrike && striker?.out ? " · out" : ""}
+                      </span>
+                    </span>
                   </span>
-                  <span className="tabular shrink-0 text-slate-300">
-                    <strong className="text-white">{b.runs}</strong> ({b.balls})
-                    <span className="ml-2 text-[11px] text-slate-500">SR {b.strikeRate}</span>
+                  <span className="tabular shrink-0 text-right">
+                    <strong className="text-sm text-white">{b.runs}</strong>
+                    <span className="ml-1 text-[11px] text-slate-400">({b.balls})</span>
                   </span>
-                </div>
+                </button>
               )
           )}
         </div>
 
         <div className="flex flex-col justify-center border-t border-slate-800/80 pt-2 text-xs sm:border-l sm:border-t-0 sm:pl-3 sm:pt-0">
           {bowler ? (
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <span className="text-[10px] uppercase tracking-wider text-slate-500">Bowler</span>
-                <div className="font-medium text-slate-200">{bowler.name}</div>
+            <button
+              type="button"
+              onClick={() =>
+                onSelectPlayer({
+                  name: bowler.name,
+                  teamName: active.bowlingTeam,
+                  teamShort: bowlShort
+                })
+              }
+              className="group flex w-full items-center justify-between gap-2 rounded-lg p-1 text-left transition hover:bg-slate-800/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+            >
+              <div className="flex min-w-0 items-center gap-2.5">
+                <PlayerAvatar name={bowler.name} teamShort={bowlShort} size="sm" />
+                <div className="min-w-0">
+                  <span className="block text-[9px] font-bold uppercase tracking-wider text-slate-500">
+                    Bowling
+                  </span>
+                  <div className="truncate font-semibold text-slate-100 group-hover:text-sky-300">
+                    {bowler.name}
+                  </div>
+                </div>
               </div>
-              <div className="tabular text-right">
-                <span className="font-bold text-white">
+              <div className="tabular shrink-0 text-right">
+                <span className="text-sm font-bold text-white">
                   {bowler.wickets}/{bowler.runs}
                 </span>
-                <span className="ml-1.5 text-slate-400">({bowler.overs})</span>
-                <div className="text-[11px] text-slate-500">Econ {bowler.economy}</div>
+                <span className="ml-1 text-[11px] text-slate-400">({bowler.overs})</span>
+                <div className="text-[10px] text-slate-500">Econ {bowler.economy}</div>
               </div>
-            </div>
+            </button>
           ) : (
             <span className="text-slate-500">Waiting for next delivery...</span>
           )}
         </div>
       </div>
 
-      {/* This over ball chips */}
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-          Over{" "}
-          {!scorecard.currentOverStarted && scorecard.currentOverBalls.length > 0
-            ? Math.max(1, scorecard.currentOver - 1)
-            : scorecard.currentOver}
-          :
-        </span>
-        {scorecard.currentOverBalls.length === 0 ? (
-          <span className="text-xs text-slate-500">First ball coming up...</span>
-        ) : (
-          <div className="flex flex-wrap items-center gap-1.5">
-            {scorecard.currentOverBalls.map((c) => (
-              <span
-                key={c.seq}
-                className={`tabular inline-flex h-7 min-w-[28px] items-center justify-center rounded-full border px-1.5 text-xs font-semibold ${chipColorClass(c.label, c.isWicket)}`}
-              >
-                {c.label}
-              </span>
-            ))}
+      {/* This over ball chips + mini Manhattan Over Run Chart */}
+      <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            Over{" "}
+            {!scorecard.currentOverStarted && scorecard.currentOverBalls.length > 0
+              ? Math.max(1, scorecard.currentOver - 1)
+              : scorecard.currentOver}
+            :
+          </span>
+          {scorecard.currentOverBalls.length === 0 ? (
+            <span className="text-xs text-slate-500">First ball coming up...</span>
+          ) : (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {scorecard.currentOverBalls.map((c) => (
+                <span
+                  key={c.seq}
+                  className={`tabular inline-flex h-7 min-w-[28px] items-center justify-center rounded-full border px-1.5 text-xs font-semibold ${chipColorClass(c.label, c.isWicket)}`}
+                >
+                  {c.label}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Mini Over-by-Over Runs Chart */}
+        {overs.length > 0 && (
+          <div className="flex items-end gap-1.5 rounded-lg bg-slate-950/60 px-2.5 py-1.5 ring-1 ring-slate-800/80" aria-label="Over by over runs chart">
+            <span className="mr-1 self-center text-[9px] font-bold uppercase tracking-wider text-slate-500">
+              Overs
+            </span>
+            {overs.map((ov) => {
+              const hPct = Math.max(14, Math.round((ov.runs / maxOverRuns) * 100));
+              return (
+                <div
+                  key={ov.over}
+                  title={`Over ${ov.over}: ${ov.runs} runs, ${ov.wickets} wkt (${ov.bowler})`}
+                  className="flex flex-col items-center gap-0.5"
+                >
+                  <div className="flex h-7 w-4 items-end justify-center relative">
+                    {ov.wickets > 0 && (
+                      <span className="absolute -top-1.5 h-1.5 w-1.5 rounded-full bg-red-500 ring-1 ring-red-300" />
+                    )}
+                    <div
+                      className={`w-3 rounded-t-sm transition-all duration-500 ${
+                        ov.runs >= 11
+                          ? "bg-gradient-to-t from-purple-600 to-fuchsia-400"
+                          : ov.runs >= 6
+                            ? "bg-gradient-to-t from-sky-600 to-cyan-400"
+                            : "bg-slate-600"
+                      }`}
+                      style={{ height: `${hPct}%` }}
+                    />
+                  </div>
+                  <span className="tabular text-[8px] text-slate-500">{ov.over}</span>
+                </div>
+              );
+            })}
           </div>
         )}
       </div>

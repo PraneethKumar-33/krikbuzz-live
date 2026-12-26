@@ -11,12 +11,15 @@ import {
   Users,
   Wind
 } from "lucide-react";
+import { PlayerAvatar } from "./PlayerAvatar";
+import type { SelectedPlayerRef } from "./PlayerModal";
 import { TeamFlag } from "./TeamFlag";
 import type { MatchInfo, PlayerProfile, Scorecard } from "../types";
 
 interface Props {
   match: MatchInfo;
   scorecard: Scorecard;
+  onSelectPlayer: (player: SelectedPlayerRef) => void;
 }
 
 function WeatherGlyph({ icon }: { icon: string }) {
@@ -33,7 +36,7 @@ function roleBadgeClass(role: PlayerProfile["role"]): string {
   return "bg-slate-800 text-slate-300";
 }
 
-export function MatchConditionsCard({ match, scorecard }: Props) {
+export function MatchConditionsCard({ match, scorecard, onSelectPlayer }: Props) {
   const isPreMatch = scorecard.status === "toss" || scorecard.status === "team_declaration";
   const [xiOpen, setXiOpen] = useState(isPreMatch);
 
@@ -164,6 +167,9 @@ export function MatchConditionsCard({ match, scorecard }: Props) {
           >
             <span className="flex items-center gap-2">
               Playing XI Declared
+              <span className="hidden text-[10px] font-normal text-slate-400 sm:inline">
+                (tap any player for stats &amp; form)
+              </span>
               {scorecard.status === "team_declaration" && (
                 <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300 animate-pulse">
                   JUST ANNOUNCED
@@ -189,29 +195,41 @@ export function MatchConditionsCard({ match, scorecard }: Props) {
                   </div>
                   <ol className="space-y-1">
                     {team.xi.map((p, idx) => (
-                      <li
-                        key={p.name}
-                        className="flex items-center justify-between gap-2 rounded-lg bg-slate-900/70 px-2 py-1 text-[11px]"
-                      >
-                        <span className="truncate text-slate-200">
-                          <span className="mr-1.5 font-mono text-[10px] text-slate-500">
-                            {idx + 1}.
+                      <li key={p.name}>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onSelectPlayer({
+                              name: p.name,
+                              teamName: team.name,
+                              teamShort: team.short
+                            })
+                          }
+                          className="group flex w-full items-center justify-between gap-2 rounded-lg bg-slate-900/70 px-2 py-1.5 text-left text-[11px] transition hover:bg-slate-800/80 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+                        >
+                          <span className="flex min-w-0 items-center gap-2">
+                            <span className="w-3 font-mono text-[10px] text-slate-500">
+                              {idx + 1}
+                            </span>
+                            <PlayerAvatar name={p.name} teamShort={team.short} size="xs" />
+                            <span className="truncate font-medium text-slate-200 group-hover:text-emerald-300 group-hover:underline">
+                              {p.name}
+                              {p.isCaptain && (
+                                <span className="ml-1 rounded bg-amber-400/20 px-1 text-[9px] font-bold text-amber-300">
+                                  C
+                                </span>
+                              )}
+                              {p.isWicketKeeper && (
+                                <span className="ml-1 rounded bg-sky-400/20 px-1 text-[9px] font-bold text-sky-300">
+                                  WK
+                                </span>
+                              )}
+                            </span>
                           </span>
-                          {p.name}
-                          {p.isCaptain && (
-                            <span className="ml-1 rounded bg-amber-400/20 px-1 text-[9px] font-bold text-amber-300">
-                              C
-                            </span>
-                          )}
-                          {p.isWicketKeeper && (
-                            <span className="ml-1 rounded bg-sky-400/20 px-1 text-[9px] font-bold text-sky-300">
-                              WK
-                            </span>
-                          )}
-                        </span>
-                        <span className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-semibold ${roleBadgeClass(p.role)}`}>
-                          {p.role}
-                        </span>
+                          <span className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-semibold ${roleBadgeClass(p.role)}`}>
+                            {p.role}
+                          </span>
+                        </button>
                       </li>
                     ))}
                   </ol>
