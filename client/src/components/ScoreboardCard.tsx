@@ -71,13 +71,23 @@ export function ScoreboardCard({
       <BallEventOverlay event={eventBanner} />
 
       {/* Top glow edge */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-emerald-500/0 via-emerald-400/90 to-sky-400/0" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[#00A260]/0 via-[#00A260] to-[#0057FF]/0" />
 
       {/* Match Header */}
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2.5 py-0.5 font-semibold text-emerald-300 ring-1 ring-emerald-500/30">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse-dot" />
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-bold ring-1 ${
+              scorecard.status === "live"
+                ? "bg-[#FF3B30]/15 text-[#FF3B30] ring-[#FF3B30]/40"
+                : "bg-[#00A260]/15 text-[#00A260] ring-[#00A260]/40"
+            }`}
+          >
+            <span
+              className={`h-1.5 w-1.5 rounded-full animate-pulse-dot ${
+                scorecard.status === "live" ? "bg-[#FF3B30]" : "bg-[#00A260]"
+              }`}
+            />
             {statusLabel}
           </span>
           <span
@@ -340,15 +350,15 @@ export function ScoreboardCard({
                 >
                   <div className="flex h-7 w-4 items-end justify-center relative">
                     {ov.wickets > 0 && (
-                      <span className="absolute -top-1.5 h-1.5 w-1.5 rounded-full bg-red-500 ring-1 ring-red-300" />
+                      <span className="absolute -top-1.5 h-1.5 w-1.5 rounded-full bg-[#FF3B30] ring-1 ring-[#FF6259]" />
                     )}
                     <div
                       className={`w-3 rounded-t-sm transition-all duration-500 ${
                         ov.runs >= 11
-                          ? "bg-gradient-to-t from-purple-600 to-fuchsia-400"
+                          ? "bg-[#B6FF2E]"
                           : ov.runs >= 6
-                            ? "bg-gradient-to-t from-sky-600 to-cyan-400"
-                            : "bg-slate-600"
+                            ? "bg-[#EDD500]"
+                            : "bg-[#00A260]/70"
                       }`}
                       style={{ height: `${hPct}%` }}
                     />

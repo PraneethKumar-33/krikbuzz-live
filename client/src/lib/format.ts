@@ -8,61 +8,61 @@ export function formatBallBadge(ball: {
   if (ball.isWicket) {
     return {
       label: "W",
-      className: "bg-red-500 text-white shadow-sm shadow-red-500/40 ring-1 ring-red-400/50"
+      className: "bg-[#FF3B30] text-white shadow-sm shadow-[#FF3B30]/40 ring-1 ring-[#FF6259]/60"
     };
   }
   if (ball.extraType === "wide") {
     return {
       label: ball.extraRuns > 1 ? `${ball.extraRuns}Wd` : "Wd",
-      className: "bg-amber-500/20 text-amber-300 ring-1 ring-amber-400/40"
+      className: "bg-[#EDD500]/15 text-[#EDD500] ring-1 ring-[#EDD500]/40"
     };
   }
   if (ball.extraType === "no_ball") {
     return {
       label: ball.runsOffBat > 0 ? `${ball.runsOffBat}Nb` : "Nb",
-      className: "bg-amber-500/20 text-amber-300 ring-1 ring-amber-400/40"
+      className: "bg-[#EDD500]/15 text-[#EDD500] ring-1 ring-[#EDD500]/40"
     };
   }
   if (ball.extraType === "bye" || ball.extraType === "leg_bye") {
     const suffix = ball.extraType === "bye" ? "B" : "Lb";
     return {
       label: `${ball.totalRuns}${suffix}`,
-      className: "bg-slate-700/80 text-slate-200 ring-1 ring-slate-600/60"
+      className: "bg-[#243040] text-slate-200 ring-1 ring-white/10"
     };
   }
   if (ball.runsOffBat === 6) {
     return {
       label: "6",
-      className: "bg-purple-500 text-white shadow-sm shadow-purple-500/40 ring-1 ring-purple-300/50"
+      className: "bg-[#B6FF2E] text-[#0F141A] font-black shadow-sm shadow-[#B6FF2E]/35 ring-1 ring-[#B6FF2E]"
     };
   }
   if (ball.runsOffBat === 4) {
     return {
       label: "4",
-      className: "bg-sky-500 text-slate-950 font-extrabold shadow-sm shadow-sky-500/35 ring-1 ring-sky-300/60"
+      className: "bg-[#EDD500] text-[#0F141A] font-black shadow-sm shadow-[#EDD500]/35 ring-1 ring-[#EDD500]"
     };
   }
   if (ball.runsOffBat === 0) {
     return {
       label: "•",
-      className: "bg-slate-800/90 text-slate-400 ring-1 ring-slate-700/70"
+      className: "bg-[#0F141A] text-slate-400 ring-1 ring-white/10"
     };
   }
   return {
     label: String(ball.totalRuns),
-    className: "bg-slate-700/80 text-slate-100 ring-1 ring-slate-600/70"
+    className: "bg-[#243040] text-slate-100 ring-1 ring-white/10"
   };
 }
 
 export function chipColorClass(label: string, isWicket: boolean): string {
-  if (isWicket || label === "W") return "bg-red-500 text-white border-red-400/60";
-  if (label === "6") return "bg-purple-500 text-white border-purple-300/60";
-  if (label === "4") return "bg-sky-500 text-slate-950 border-sky-300/60 font-bold";
+  if (isWicket || label === "W") return "bg-[#FF3B30] text-white border-[#FF6259]/70 font-bold";
+  if (label === "6") return "bg-[#B6FF2E] text-[#0F141A] border-[#B6FF2E] font-black";
+  if (label === "4") return "bg-[#EDD500] text-[#0F141A] border-[#EDD500] font-black";
   if (label.includes("Wd") || label.includes("Nb")) {
-    return "bg-amber-500/20 text-amber-300 border-amber-400/40";
+    return "bg-[#EDD500]/15 text-[#EDD500] border-[#EDD500]/45";
   }
-  if (label === "0") return "bg-slate-800 text-slate-400 border-slate-700";
-  return "bg-slate-700/80 text-slate-100 border-slate-600/70";
+  if (label === "0") return "bg-[#0F141A] text-slate-400 border-white/10";
+  return "bg-[#243040] text-slate-100 border-white/10";
 }
 
 export function formatTimeAgo(iso: string): string {

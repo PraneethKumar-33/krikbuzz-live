@@ -4,6 +4,7 @@ import {
   Award,
   Bell,
   BellOff,
+  History,
   LogIn,
   LogOut,
   MessageSquare,
@@ -24,6 +25,7 @@ import { ChatPanel } from "./components/ChatPanel";
 import { FloatingHubButton } from "./components/FloatingHubButton";
 import { LeaderboardPanel } from "./components/LeaderboardPanel";
 import { MatchConditionsCard } from "./components/MatchConditionsCard";
+import { MatchHistoryView } from "./components/MatchHistoryView";
 import { MatchSelector, type MatchFilterKey } from "./components/MatchSelector";
 import { PlayerModal, type SelectedPlayerRef } from "./components/PlayerModal";
 import { PredictionsPanel } from "./components/PredictionsPanel";
@@ -34,15 +36,16 @@ import { useMatchStream } from "./hooks/useMatchStream";
 import { api, clearAuth, getStoredUser } from "./lib/api";
 import type { Ball, MatchListItem, User } from "./types";
 
-type TabKey = "live" | "tables" | "predict" | "chat" | "ask" | "ranks";
+type TabKey = "live" | "results" | "tables" | "predict" | "chat" | "ask" | "ranks";
 type SideTabKey = "predict" | "chat" | "ask" | "ranks";
+type MainViewKey = "live" | "results" | "tables";
 
 const DEFAULT_MATCH_ID = "demo";
 
 export default function App() {
   const [user, setUser] = useState<User | null>(() => getStoredUser());
   const [authOpen, setAuthOpen] = useState(false);
-  const [mainView, setMainView] = useState<"live" | "tables">("live");
+  const [mainView, setMainView] = useState<MainViewKey>("live");
   const [activeMatchId, setActiveMatchId] = useState(DEFAULT_MATCH_ID);
   const [formatFilter, setFormatFilter] = useState<MatchFilterKey>("all");
   const [matchesList, setMatchesList] = useState<MatchListItem[]>([]);
@@ -184,10 +187,10 @@ export default function App() {
   };
 
   const connMeta = {
-    live: { label: "Live", cls: "bg-emerald-500/15 text-emerald-300 ring-emerald-500/30", Icon: Wifi },
-    connecting: { label: "Connecting", cls: "bg-sky-500/15 text-sky-300 ring-sky-500/30", Icon: RefreshCw },
-    reconnecting: { label: "Syncing", cls: "bg-amber-500/15 text-amber-300 ring-amber-500/30", Icon: RefreshCw },
-    offline: { label: "Offline", cls: "bg-red-500/15 text-red-300 ring-red-500/30", Icon: WifiOff }
+    live: { label: "Live", cls: "bg-[#FF3B30]/15 text-[#FF3B30] ring-[#FF3B30]/40", Icon: Wifi },
+    connecting: { label: "Connecting", cls: "bg-[#0057FF]/15 text-[#3378FF] ring-[#0057FF]/40", Icon: RefreshCw },
+    reconnecting: { label: "Syncing", cls: "bg-[#EDD500]/15 text-[#EDD500] ring-[#EDD500]/40", Icon: RefreshCw },
+    offline: { label: "Offline", cls: "bg-[#FF3B30]/20 text-[#FF3B30] ring-[#FF3B30]/50", Icon: WifiOff }
   }[stream.connectionState];
   const ConnIcon = connMeta.Icon;
 
@@ -238,7 +241,7 @@ export default function App() {
       </div>
 
       {/* Top Sticky Navbar */}
-      <header className="sticky top-0 z-30 border-b border-slate-800/80 bg-stadium-950/90 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-[#0F141A]/95 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-2 px-3 sm:px-5">
           <div className="flex items-center gap-4">
             <button
@@ -252,11 +255,11 @@ export default function App() {
               <img
                 src="/icon.svg?v=2"
                 alt="Krikbuzz Live helicopter shot emblem"
-                className="h-9 w-9 rounded-xl shadow-md shadow-emerald-500/20 ring-1 ring-emerald-500/30"
+                className="h-9 w-9 rounded-xl shadow-md shadow-[#00A260]/25 ring-1 ring-[#00A260]/40"
               />
               <div className="leading-none">
                 <div className="text-sm font-extrabold tracking-tight text-white">
-                  Krikbuzz <span className="text-emerald-400">Live</span>
+                  Krikbuzz <span className="text-[#00A260]">Live</span>
                 </div>
                 <div className="hidden text-[10px] text-slate-400 sm:block">
                   Test · ODI · T20I · IPL · BBL · SA20
@@ -264,26 +267,38 @@ export default function App() {
               </div>
             </button>
 
-            {/* Desktop primary nav: Live Matches | Tables & Rankings */}
-            <nav aria-label="Section switcher" className="hidden items-center gap-1 rounded-xl bg-slate-900/90 p-1 ring-1 ring-slate-800 lg:flex">
+            {/* Desktop primary nav: Live Matches | Results | Tables & Rankings */}
+            <nav aria-label="Section switcher" className="hidden items-center gap-1 rounded-xl bg-[#18202A] p-1 ring-1 ring-white/10 lg:flex">
               <button
                 type="button"
                 onClick={() => setMainView("live")}
                 className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
                   mainView === "live"
-                    ? "bg-emerald-500 text-slate-950"
+                    ? "bg-[#0057FF] text-white shadow-sm shadow-[#0057FF]/30"
                     : "text-slate-400 hover:text-white"
                 }`}
               >
                 <Activity className="h-3.5 w-3.5" />
-                Live Matches
+                Live
+              </button>
+              <button
+                type="button"
+                onClick={() => setMainView("results")}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                  mainView === "results"
+                    ? "bg-[#0057FF] text-white shadow-sm shadow-[#0057FF]/30"
+                    : "text-slate-400 hover:text-white"
+                }`}
+              >
+                <History className="h-3.5 w-3.5" />
+                Results
               </button>
               <button
                 type="button"
                 onClick={() => setMainView("tables")}
                 className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
                   mainView === "tables"
-                    ? "bg-emerald-500 text-slate-950"
+                    ? "bg-[#0057FF] text-white shadow-sm shadow-[#0057FF]/30"
                     : "text-slate-400 hover:text-white"
                 }`}
               >
@@ -342,7 +357,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setAuthOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-bold text-slate-950 transition hover:bg-emerald-400"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#0057FF] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#3378FF]"
               >
                 <LogIn className="h-3.5 w-3.5" />
                 Sign In
@@ -354,6 +369,13 @@ export default function App() {
 
       {/* Main Full-Width Content Canvas */}
       <main className="mx-auto max-w-[1440px] px-3 pt-4 sm:px-5">
+        {/* Previous Matches & Recorded Results View */}
+        {(mainView === "results" || mobileTab === "results") && (
+          <div className={mobileTab === "results" ? "block" : "hidden lg:block"}>
+            <MatchHistoryView onSelectPlayer={setSelectedPlayer} />
+          </div>
+        )}
+
         {/* Tables & Rankings View (Desktop nav OR Mobile tab) */}
         {(mainView === "tables" || mobileTab === "tables") && (
           <div className={mobileTab === "tables" ? "block" : "hidden lg:block"}>
@@ -362,7 +384,13 @@ export default function App() {
         )}
 
         {/* Live Matches View */}
-        <div className={mainView === "live" && mobileTab !== "tables" ? "block" : mobileTab === "tables" ? "hidden" : "hidden"}>
+        <div
+          className={
+            mainView === "live" && mobileTab !== "tables" && mobileTab !== "results"
+              ? "block"
+              : "hidden"
+          }
+        >
           <MatchSelector
             matches={matchesList}
             activeMatchId={activeMatchId}
@@ -446,19 +474,26 @@ export default function App() {
 
               {/* Mobile dedicated interactive panel */}
               <aside
-                className={`${mobileTab !== "live" && mobileTab !== "tables" ? "block" : "hidden"} lg:hidden`}
+                className={`${
+                  mobileTab !== "live" && mobileTab !== "tables" && mobileTab !== "results"
+                    ? "block"
+                    : "hidden"
+                } lg:hidden`}
                 aria-label="Match interactions"
               >
-                <div className="mb-3 flex items-center justify-between rounded-xl border border-slate-800 bg-stadium-900 px-3 py-2 text-xs">
+                <div className="mb-3 flex items-center justify-between rounded-xl border border-white/10 bg-[#18202A] px-3 py-2 text-xs">
                   <span className="font-semibold text-slate-200">
                     {stream.scorecard.activeInnings.battingTeam}
                   </span>
-                  <span className="tabular font-bold text-emerald-300">
+                  <span className="tabular font-bold text-[#00A260]">
                     {stream.scorecard.runs}/{stream.scorecard.wickets} ({stream.scorecard.overs})
                   </span>
                 </div>
                 <div className="crex-card rounded-2xl p-4">
-                  {mobileTab !== "live" && mobileTab !== "tables" && renderInteractivePanel(mobileTab)}
+                  {mobileTab !== "live" &&
+                    mobileTab !== "tables" &&
+                    mobileTab !== "results" &&
+                    renderInteractivePanel(mobileTab)}
                 </div>
               </aside>
             </div>
@@ -470,7 +505,7 @@ export default function App() {
       {toast && (
         <div
           role="status"
-          className="fixed bottom-20 left-1/2 z-40 w-[92%] max-w-md -translate-x-1/2 rounded-xl border border-red-400/40 bg-slate-900/95 px-4 py-2.5 text-xs font-semibold text-white shadow-2xl backdrop-blur lg:bottom-6"
+          className="fixed bottom-20 left-1/2 z-40 w-[92%] max-w-md -translate-x-1/2 rounded-xl border border-[#FF3B30]/60 bg-[#18202A]/95 px-4 py-2.5 text-xs font-semibold text-white shadow-2xl backdrop-blur lg:bottom-6"
         >
           {toast}
         </div>
@@ -498,12 +533,12 @@ export default function App() {
             role="complementary"
             aria-label={`${desktopTab} panel`}
             aria-hidden={!drawerOpen}
-            className={`fixed bottom-0 right-0 top-14 z-40 hidden w-[400px] max-w-[95vw] flex-col border-l border-slate-700/80 bg-stadium-900/98 shadow-2xl shadow-black/75 backdrop-blur-xl transition-transform duration-300 ease-out lg:flex ${
+            className={`fixed bottom-0 right-0 top-14 z-40 hidden w-[400px] max-w-[95vw] flex-col border-l border-white/10 bg-[#18202A]/98 shadow-2xl shadow-black/75 backdrop-blur-xl transition-transform duration-300 ease-out lg:flex ${
               drawerOpen ? "translate-x-0" : "pointer-events-none translate-x-[105%]"
             }`}
           >
-            <div className="flex items-center justify-between gap-2 border-b border-slate-800/90 px-4 py-3">
-              <div role="tablist" className="grid flex-1 grid-cols-4 gap-1 rounded-xl bg-slate-950/90 p-1">
+            <div className="flex items-center justify-between gap-2 border-b border-white/10 px-4 py-3">
+              <div role="tablist" className="grid flex-1 grid-cols-4 gap-1 rounded-xl bg-[#0F141A] p-1">
                 {sideTabs.map(({ key, label, Icon }) => (
                   <button
                     key={key}
@@ -511,9 +546,9 @@ export default function App() {
                     role="tab"
                     aria-selected={desktopTab === key}
                     onClick={() => setDesktopTab(key)}
-                    className={`inline-flex items-center justify-center gap-1 rounded-lg py-1.5 text-[11px] font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
+                    className={`inline-flex items-center justify-center gap-1 rounded-lg py-1.5 text-[11px] font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0057FF] ${
                       desktopTab === key
-                        ? "bg-emerald-500 text-slate-950"
+                        ? "bg-[#0057FF] text-white"
                         : "text-slate-400 hover:text-white"
                     }`}
                   >
@@ -543,16 +578,16 @@ export default function App() {
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Primary navigation"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-800/90 bg-stadium-950/95 backdrop-blur-md lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-white/[0.08] bg-[#0F141A]/95 backdrop-blur-md lg:hidden"
       >
         <div className="grid grid-cols-6">
           {[
             { key: "live" as const, label: "Live", Icon: Activity },
+            { key: "results" as const, label: "Results", Icon: History },
             { key: "tables" as const, label: "Tables", Icon: Table2 },
             { key: "predict" as const, label: "Predict", Icon: Target },
             { key: "chat" as const, label: "Chat", Icon: MessageSquare },
-            { key: "ask" as const, label: "Ask AI", Icon: Sparkles },
-            { key: "ranks" as const, label: "Ranks", Icon: Award }
+            { key: "ask" as const, label: "Ask AI", Icon: Sparkles }
           ].map(({ key, label, Icon }) => {
             const active = mobileTab === key;
             return (
@@ -562,10 +597,11 @@ export default function App() {
                 onClick={() => {
                   setMobileTab(key);
                   if (key === "tables") setMainView("tables");
+                  else if (key === "results") setMainView("results");
                   else setMainView("live");
                 }}
                 className={`flex flex-col items-center gap-1 py-2.5 text-[9px] font-semibold transition ${
-                  active ? "text-emerald-400" : "text-slate-400 hover:text-slate-200"
+                  active ? "text-[#00A260]" : "text-slate-400 hover:text-slate-200"
                 }`}
               >
                 <Icon className={`h-4 w-4 ${active ? "stroke-[2.5]" : ""}`} />

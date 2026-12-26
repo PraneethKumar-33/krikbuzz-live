@@ -86,6 +86,27 @@ export function createMatchesRouter(
     res.json({ matches: enriched });
   });
 
+  // GET /api/matches/history (registered BEFORE /:id so "history" isn't treated as a match id)
+  router.get("/history", async (req, res) => {
+    const format = typeof req.query.format === "string" ? req.query.format : undefined;
+    const category = typeof req.query.category === "string" ? req.query.category : undefined;
+    const search = typeof req.query.search === "string" ? req.query.search : undefined;
+    const rawLimit = Number(req.query.limit);
+    const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(200, rawLimit) : 100;
+    const history = await repo.listMatchHistory({ format, category, search, limit });
+    res.json({ history, total: history.length });
+  });
+
+  // GET /api/matches/history/:historyId
+  router.get("/history/:historyId", async (req, res) => {
+    const record = await repo.getMatchHistoryById(String(req.params.historyId));
+    if (!record) {
+      res.status(404).json({ error: "Archived match record not found." });
+      return;
+    }
+    res.json({ record });
+  });
+
   // GET /api/matches/:id
   router.get("/:id", async (req, res) => {
     const match = await repo.getMatch(req.params.id);

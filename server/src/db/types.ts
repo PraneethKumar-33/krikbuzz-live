@@ -3,6 +3,7 @@ import type {
   ChatMessageRecord,
   InningsSummary,
   LeaderboardEntry,
+  MatchHistoryRecord,
   MatchRecord,
   PredictionBucket,
   PredictionRecord,
@@ -95,4 +96,9 @@ export interface MatchRepository {
   // Chat
   insertChatMessage(input: CreateChatInput): Promise<ChatMessageRecord>;
   getRecentChatMessages(matchId: string, limit?: number): Promise<ChatMessageRecord[]>;
+
+  // Match History Archive (records every completed match + pre-seeded international archive)
+  insertMatchHistory(record: MatchHistoryRecord): Promise<void>;
+  listMatchHistory(filters?: { format?: string; category?: string; search?: string; limit?: number }): Promise<MatchHistoryRecord[]>;
+  getMatchHistoryById(id: string): Promise<MatchHistoryRecord | null>;
 }

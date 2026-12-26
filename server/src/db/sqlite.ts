@@ -7,6 +7,7 @@ import type {
   ExtraType,
   InningsSummary,
   LeaderboardEntry,
+  MatchHistoryRecord,
   MatchRecord,
   PredictionBucket,
   PredictionRecord,
@@ -228,6 +229,35 @@ export class SqliteRepository implements MatchRepository {
       );
 
       CREATE INDEX IF NOT EXISTS idx_chat_match_time ON chat_messages(match_id, created_at DESC);
+
+      CREATE TABLE IF NOT EXISTS match_history (
+        id TEXT PRIMARY KEY,
+        match_id TEXT NOT NULL,
+        loop_number INTEGER NOT NULL DEFAULT 0,
+        title TEXT NOT NULL,
+        short_title TEXT NOT NULL,
+        series_label TEXT NOT NULL,
+        format TEXT NOT NULL,
+        category TEXT NOT NULL,
+        venue TEXT NOT NULL,
+        team_a TEXT NOT NULL,
+        team_a_short TEXT NOT NULL,
+        team_b TEXT NOT NULL,
+        team_b_short TEXT NOT NULL,
+        toss_summary TEXT NOT NULL,
+        result_text TEXT NOT NULL,
+        winner_short TEXT,
+        player_of_match TEXT NOT NULL,
+        player_of_match_short TEXT NOT NULL,
+        attendance INTEGER NOT NULL DEFAULT 0,
+        capacity INTEGER NOT NULL DEFAULT 0,
+        weather_summary TEXT NOT NULL DEFAULT '',
+        payload_json TEXT NOT NULL,
+        source TEXT NOT NULL DEFAULT 'live_recorded',
+        played_at TEXT NOT NULL
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_history_played_at ON match_history(played_at DESC);
     `);
 
     // Safe forward migrations for existing local SQLite files
@@ -632,5 +662,91 @@ export class SqliteRepository implements MatchRepository {
         text: String(r.text),
         createdAt: String(r.created_at)
       }));
+  }
+
+  async insertMatchHistory(record: MatchHistoryRecord): Promise<void> {
+    this.db
+      .prepare(
+        `INSERT OR IGNORE INTO match_history (
+          id, match_id, loop_number, title, short_title, series_label, format, category, venue,
+          team_a, team_a_short, team_b, team_b_short, toss_summary, result_text, winner_short,
+          player_of_match, player_of_match_short, attendance, capacity, weather_summary,
+          payload_json, source, played_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .run(
+        record.id,
+        record.matchId,
+        record.loopNumber,
+        record.title,
+        record.shortTitle,
+        record.seriesLabel,
+        record.format,
+        record.category,
+        record.venue,
+        record.teamA,
+        record.teamAShort,
+        record.teamB,
+        record.teamBShort,
+        record.tossSummary,
+        record.resultText,
+        record.winnerShort,
+        record.playerOfMatch,
+        record.playerOfMatchShort,
+        record.attendance,
+        record.capacity,
+        record.weatherSummary,
+        JSON.stringify(record),
+        record.source,
+        record.playedAt
+      );
+  }
+
+  async listMatchHistory(filters?: {
+    format?: string;
+    category?: string;
+    search?: string;
+    limit?: number;
+  }): Promise<MatchHistoryRecord[]> {
+    const clauses: string[] = [];
+    const params: Array<string | number> = [];
+
+    if (filters?.format && filters.format !== "all") {
+      if (filters.format === "live_recorded" || filters.format === "archive") {
+        clauses.push("source = ?");
+        params.push(filters.format);
+      } else {
+        clauses.push("format = ?");
+        params.push(filters.format);
+      }
+    }
+    if (filters?.category && (filters.category === "men" || filters.category === "women")) {
+      clauses.push("category = ?");
+      params.push(filters.category);
+    }
+    if (filters?.search && filters.search.trim()) {
+      const like = `%${filters.search.trim().toLowerCase()}%`;
+      clauses.push(
+        "(LOWER(title) LIKE ? OR LOWER(series_label) LIKE ? OR LOWER(venue) LIKE ? OR LOWER(player_of_match) LIKE ?)"
+      );
+      params.push(like, like, like, like);
+    }
+
+    const where = clauses.length > 0 ? `WHERE ${clauses.join(" AND ")}` : "";
+    const limit = Math.min(200, Math.max(1, filters?.limit ?? 100));
+    params.push(limit);
+
+    const rows = this.db
+      .prepare(`SELECT payload_json FROM match_history ${where} ORDER BY played_at DESC LIMIT ?`)
+      .all(...params) as Array<{ payload_json: string }>;
+
+    return rows.map((r) => JSON.parse(r.payload_json) as MatchHistoryRecord);
+  }
+
+  async getMatchHistoryById(id: string): Promise<MatchHistoryRecord | null> {
+    const row = this.db
+      .prepare("SELECT payload_json FROM match_history WHERE id = ?")
+      .get(id) as { payload_json: string } | undefined;
+    return row ? (JSON.parse(row.payload_json) as MatchHistoryRecord) : null;
   }
 }

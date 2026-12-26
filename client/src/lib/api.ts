@@ -3,6 +3,7 @@ import type {
   Ball,
   ChatMessage,
   LeaderboardEntry,
+  MatchHistoryRecord,
   MatchInfo,
   MatchListItem,
   Prediction,
@@ -107,6 +108,16 @@ export const api = {
   },
   listMatches() {
     return request<{ matches: MatchListItem[] }>("/api/matches");
+  },
+  getMatchHistory(params?: { format?: string; category?: string; search?: string }) {
+    const qs = new URLSearchParams();
+    if (params?.format && params.format !== "all") qs.set("format", params.format);
+    if (params?.category && params.category !== "all") qs.set("category", params.category);
+    if (params?.search?.trim()) qs.set("search", params.search.trim());
+    const q = qs.toString();
+    return request<{ history: MatchHistoryRecord[]; total: number }>(
+      `/api/matches/history${q ? `?${q}` : ""}`
+    );
   },
   getMatch(matchId: string) {
     return request<{ match: MatchInfo; scorecard: Scorecard; recentBalls: Ball[] }>(

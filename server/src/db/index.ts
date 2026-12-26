@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { config } from "../config.js";
+import { HISTORICAL_MATCH_ARCHIVE } from "../engine/matchArchive.js";
 import {
   ALL_TEAMS,
   INTERNATIONAL_FIXTURES,
@@ -76,5 +77,10 @@ async function seedDefaults(repo: MatchRepository): Promise<void> {
       name: config.demoFanName,
       role: "fan"
     });
+  }
+
+  // Seed historical international & league match archive idempotently
+  for (const archived of HISTORICAL_MATCH_ARCHIVE) {
+    await repo.insertMatchHistory(archived);
   }
 }

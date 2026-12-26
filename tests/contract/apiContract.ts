@@ -122,6 +122,12 @@ async function main() {
     assert.ok(sinceRes.body.balls.every((b: { seq: number }) => b.seq > seq1));
     console.log("✔ GET /api/matches & GET /api/matches/demo/balls?since=<seq> verified");
 
+    // 5b. Match History Archive endpoint
+    const historyRes = await req(`${baseUrl}/api/matches/history`);
+    assert.equal(historyRes.status, 200);
+    assert.ok(Array.isArray(historyRes.body.history) && historyRes.body.history.length >= 10);
+    console.log(`✔ GET /api/matches/history returned ${historyRes.body.history.length} recorded/archived matches`);
+
     // 6. WebSocket replay with since=<seq>
     const replayed: number[] = [];
     await new Promise<void>((resolve, reject) => {

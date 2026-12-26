@@ -114,10 +114,10 @@ export function FloatingHubButton({
         onClick={() => setMenuOpen((v) => !v)}
         aria-expanded={menuOpen}
         aria-label={menuOpen ? "Close Match Hub menu" : "Open Match Hub menu"}
-        className={`relative inline-flex items-center gap-2 rounded-full px-4 py-3 text-xs font-bold shadow-2xl transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 ${
+        className={`relative inline-flex items-center gap-2 rounded-full px-4 py-3 text-xs font-bold shadow-2xl transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00A260] ${
           menuOpen || drawerOpen
-            ? "bg-slate-900 text-emerald-300 ring-2 ring-emerald-400/70"
-            : "bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 hover:scale-[1.03] shadow-emerald-500/30"
+            ? "bg-[#18202A] text-[#B6FF2E] ring-2 ring-[#00A260]"
+            : "bg-[#00A260] text-white hover:bg-[#14C27A] hover:scale-[1.03] shadow-[#00A260]/35"
         }`}
       >
         {menuOpen ? (

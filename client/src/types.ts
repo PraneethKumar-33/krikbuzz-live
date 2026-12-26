@@ -303,3 +303,42 @@ export interface AskResult {
   source: "ai" | "deterministic" | "refusal";
   citations: string[];
 }
+
+export interface HistoryInningsSummary {
+  team: string;
+  short: string;
+  runs: number;
+  wickets: number;
+  overs: string;
+  topBatters: Array<{ name: string; runs: number; balls: number; fours: number; sixes: number }>;
+  topBowlers: Array<{ name: string; overs: string; runs: number; wickets: number }>;
+}
+
+export interface MatchHistoryRecord {
+  id: string;
+  matchId: string;
+  loopNumber: number;
+  title: string;
+  shortTitle: string;
+  seriesLabel: string;
+  format: MatchFormat;
+  category: GenderCategory;
+  venue: string;
+  teamA: string;
+  teamAShort: string;
+  teamB: string;
+  teamBShort: string;
+  tossSummary: string;
+  resultText: string;
+  winnerShort: string | null;
+  playerOfMatch: string;
+  playerOfMatchShort: string;
+  attendance: number;
+  capacity: number;
+  weatherSummary: string;
+  innings1: HistoryInningsSummary;
+  innings2: HistoryInningsSummary | null;
+  highlights: string[];
+  source: "live_recorded" | "archive";
+  playedAt: string;
+}

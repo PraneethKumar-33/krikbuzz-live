@@ -55,13 +55,13 @@ export function TablesAndRankingsView({ onSelectPlayer }: Props) {
     <section aria-label="Points tables and international player rankings" className="space-y-4">
       {/* Top toggle */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-xl bg-stadium-900 p-1 ring-1 ring-slate-800">
+        <div className="inline-flex rounded-xl bg-[#18202A] p-1 ring-1 ring-white/10">
           <button
             type="button"
             onClick={() => setSection("tables")}
             className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold transition ${
               section === "tables"
-                ? "bg-emerald-500 text-slate-950"
+                ? "bg-[#0057FF] text-white"
                 : "text-slate-400 hover:text-white"
             }`}
           >
@@ -73,7 +73,7 @@ export function TablesAndRankingsView({ onSelectPlayer }: Props) {
             onClick={() => setSection("rankings")}
             className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold transition ${
               section === "rankings"
-                ? "bg-emerald-500 text-slate-950"
+                ? "bg-[#0057FF] text-white"
                 : "text-slate-400 hover:text-white"
             }`}
           >

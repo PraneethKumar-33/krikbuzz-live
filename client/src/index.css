@@ -2,19 +2,30 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --kb-bg: #0f141a;
+  --kb-surface: #18202a;
+  --kb-border: rgba(255, 255, 255, 0.08);
+  --kb-turf: #00a260;
+  --kb-blue: #0057ff;
+  --kb-live: #ff3b30;
+  --kb-lime: #b6ff2e;
+  --kb-gold: #edd500;
+}
+
 @layer base {
   html {
     font-family: "Inter", system-ui, -apple-system, sans-serif;
-    background-color: #050912;
+    background-color: var(--kb-bg);
     color-scheme: dark;
   }
 
   body {
     min-height: 100dvh;
+    background-color: var(--kb-bg);
     background-image:
-      radial-gradient(ellipse 90% 55% at 50% -25%, rgba(16, 185, 129, 0.16), transparent),
-      radial-gradient(ellipse 65% 45% at 95% 5%, rgba(56, 189, 248, 0.1), transparent),
-      radial-gradient(ellipse 50% 35% at 5% 85%, rgba(168, 85, 247, 0.06), transparent);
+      radial-gradient(ellipse 85% 50% at 50% -20%, rgba(0, 162, 96, 0.14), transparent),
+      radial-gradient(ellipse 65% 40% at 95% 5%, rgba(0, 87, 255, 0.1), transparent);
   }
 }
 
@@ -27,7 +38,7 @@
   0% {
     opacity: 0;
     transform: scale(0.55) rotate(-6deg);
-    filter: brightness(1.4);
+    filter: brightness(1.35);
   }
   20% {
     opacity: 1;
@@ -167,11 +178,11 @@
   animation: backdropFade 2.4s ease-out forwards;
 }
 
-/* Glassmorphic surface utility */
+/* Primary elevated surface (#18202A) with crisp hairline rim */
 .crex-card {
-  background: linear-gradient(155deg, rgba(16, 24, 43, 0.94) 0%, rgba(10, 15, 29, 0.96) 100%);
-  border: 1px solid rgba(148, 163, 184, 0.14);
-  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  background-color: var(--kb-surface);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 /* Subtle custom scrollbar */
@@ -183,11 +194,11 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.22);
+  background: rgba(148, 163, 184, 0.24);
   border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.38);
+  background: rgba(148, 163, 184, 0.4);
 }
 
 @media (prefers-reduced-motion: reduce) {

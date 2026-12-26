@@ -36,15 +36,15 @@ export function classifyBallEvent(ball: Ball): BallEventBanner | null {
 }
 
 const SPARKS = [
-  { dx: "-72px", dy: "-58px", color: "bg-purple-300" },
-  { dx: "68px", dy: "-62px", color: "bg-amber-300" },
-  { dx: "-44px", dy: "-78px", color: "bg-fuchsia-300" },
-  { dx: "48px", dy: "-74px", color: "bg-sky-300" },
-  { dx: "-86px", dy: "-14px", color: "bg-amber-200" },
-  { dx: "86px", dy: "-18px", color: "bg-purple-200" },
+  { dx: "-72px", dy: "-58px", color: "bg-[#B6FF2E]" },
+  { dx: "68px", dy: "-62px", color: "bg-[#EDD500]" },
+  { dx: "-44px", dy: "-78px", color: "bg-[#00A260]" },
+  { dx: "48px", dy: "-74px", color: "bg-[#B6FF2E]" },
+  { dx: "-86px", dy: "-14px", color: "bg-[#EDD500]" },
+  { dx: "86px", dy: "-18px", color: "bg-[#B6FF2E]" },
   { dx: "0px", dy: "-86px", color: "bg-white" },
-  { dx: "-34px", dy: "48px", color: "bg-amber-300" },
-  { dx: "36px", dy: "44px", color: "bg-fuchsia-300" }
+  { dx: "-34px", dy: "48px", color: "bg-[#EDD500]" },
+  { dx: "36px", dy: "44px", color: "bg-[#B6FF2E]" }
 ];
 
 export function BallEventOverlay({ event }: { event: BallEventBanner | null }) {
@@ -55,22 +55,22 @@ export function BallEventOverlay({ event }: { event: BallEventBanner | null }) {
   const isWicket = event.kind === "wicket";
 
   const backdrop = isSix
-    ? "bg-gradient-to-br from-purple-900/85 via-fuchsia-900/75 to-indigo-950/90"
+    ? "bg-gradient-to-br from-[#0F141A]/90 via-[#00A260]/60 to-[#0F141A]/92"
     : isFour
-      ? "bg-gradient-to-r from-sky-950/90 via-cyan-900/80 to-blue-950/90"
-      : "bg-gradient-to-br from-red-950/92 via-rose-900/80 to-slate-950/92";
+      ? "bg-gradient-to-r from-[#0F141A]/92 via-[#EDD500]/35 to-[#0F141A]/92"
+      : "bg-gradient-to-br from-[#0F141A]/92 via-[#FF3B30]/55 to-[#0F141A]/92";
 
   const titleClass = isSix
-    ? "anim-six-burst text-transparent bg-clip-text bg-gradient-to-b from-amber-200 via-white to-purple-200 drop-shadow-[0_0_24px_rgba(192,132,252,0.85)]"
+    ? "anim-six-burst text-[#B6FF2E] drop-shadow-[0_0_26px_rgba(182,255,46,0.75)]"
     : isFour
-      ? "anim-four-sweep text-transparent bg-clip-text bg-gradient-to-b from-white via-sky-200 to-cyan-300 drop-shadow-[0_0_22px_rgba(56,189,248,0.8)]"
-      : "anim-wicket-impact text-transparent bg-clip-text bg-gradient-to-b from-white via-red-200 to-red-400 drop-shadow-[0_0_24px_rgba(239,68,68,0.9)]";
+      ? "anim-four-sweep text-[#EDD500] drop-shadow-[0_0_24px_rgba(237,213,0,0.7)]"
+      : "anim-wicket-impact text-[#FF3B30] drop-shadow-[0_0_26px_rgba(255,59,48,0.85)]";
 
   const ringClass = isSix
-    ? "border-purple-400/70"
+    ? "border-[#B6FF2E]/80"
     : isFour
-      ? "border-sky-400/70"
-      : "border-red-500/80";
+      ? "border-[#EDD500]/80"
+      : "border-[#FF3B30]/85";
 
   return (
     <div
@@ -83,14 +83,13 @@ export function BallEventOverlay({ event }: { event: BallEventBanner | null }) {
         className={`absolute h-28 w-28 rounded-full border-4 anim-shock-ring ${ringClass}`}
       />
 
-      {/* Confetti sparks for 6 and Wicket */}
       {(isSix || isWicket || isFour) &&
         SPARKS.map((s, i) => (
           <span
             key={i}
             style={{ "--dx": s.dx, "--dy": s.dy } as React.CSSProperties}
             className={`absolute h-2 w-2 rounded-full anim-spark ${
-              isWicket ? "bg-red-300" : isFour ? "bg-sky-300" : s.color
+              isWicket ? "bg-[#FF3B30]" : isFour ? "bg-[#EDD500]" : s.color
             }`}
           />
         ))}
@@ -122,32 +121,32 @@ export function BallSpotlightOrb({ ball }: { ball: Ball | null }) {
 
   let main = String(ball.totalRuns);
   let sub = ball.totalRuns === 1 ? "RUN" : "RUNS";
-  let style = "border-slate-700 bg-slate-800/90 text-slate-100";
+  let style = "border-white/15 bg-[#18202A] text-slate-100";
 
   if (ball.isWicket) {
     main = "W";
     sub = "OUT";
-    style = "border-red-400 bg-gradient-to-br from-red-600 to-rose-700 text-white shadow-lg shadow-red-600/40";
+    style = "border-[#FF3B30] bg-[#FF3B30] text-white shadow-lg shadow-[#FF3B30]/40";
   } else if (ball.extraType === "wide") {
     main = ball.extraRuns > 1 ? `${ball.extraRuns}Wd` : "WD";
     sub = "WIDE";
-    style = "border-amber-400/70 bg-gradient-to-br from-amber-500/30 to-amber-600/20 text-amber-200";
+    style = "border-[#EDD500]/70 bg-[#EDD500]/15 text-[#EDD500]";
   } else if (ball.extraType === "no_ball") {
     main = ball.runsOffBat > 0 ? `${ball.runsOffBat}+NB` : "NB";
     sub = "NO BALL";
-    style = "border-amber-400/70 bg-gradient-to-br from-amber-500/30 to-amber-600/20 text-amber-200";
+    style = "border-[#EDD500]/70 bg-[#EDD500]/15 text-[#EDD500]";
   } else if (ball.runsOffBat === 6) {
     main = "6";
     sub = "SIX!";
-    style = "border-purple-300 bg-gradient-to-br from-purple-500 to-fuchsia-600 text-white shadow-lg shadow-purple-500/45";
+    style = "border-[#B6FF2E] bg-[#B6FF2E] text-[#0F141A] shadow-lg shadow-[#B6FF2E]/35";
   } else if (ball.runsOffBat === 4) {
     main = "4";
     sub = "FOUR!";
-    style = "border-sky-300 bg-gradient-to-br from-sky-400 to-blue-600 text-slate-950 shadow-lg shadow-sky-500/40";
+    style = "border-[#EDD500] bg-[#EDD500] text-[#0F141A] shadow-lg shadow-[#EDD500]/35";
   } else if (ball.runsOffBat === 0) {
     main = "0";
     sub = "DOT";
-    style = "border-slate-600/80 bg-gradient-to-br from-slate-800 to-slate-900 text-slate-300";
+    style = "border-white/10 bg-[#0F141A] text-slate-300";
   }
 
   return (

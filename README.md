@@ -70,6 +70,7 @@ See [`.env.example`](./.env.example) for all options:
 | `GET /api/matches` | Public | Lists matches including always-live `demo` with scorecard summary |
 | `GET /api/matches/:id` | Public | Full match state, batting/bowling cards, overs, innings summaries |
 | `GET /api/matches/:id/balls?since=<seq>` | Public | Returns `{ balls: [...] }` strictly after `seq`, ordered ascending |
+| `GET /api/matches/history` | Public | Returns recorded completed live matches + international/league archive (`?format=`, `?category=`, `?search=`) |
 | `WS /ws?matchId=<id>&since=<seq>` | Public | JSON `{ "type": "ball", "seq": <int>, ... }` replay-before-live + `commentary`, `chat`, `leaderboard`, `innings_summary`, `match_reset` |
 | `POST /api/matches/:id/predictions` | Bearer | `{ innings, over, bucket }` where bucket is `0-5`, `6-10`, or `11+`. Locked on over start, 1 per fan per over (`409` on duplicate/locked) |
 | `GET /api/matches/:id/leaderboard` | Public | Live ranked standings (`10` exact, `3` adjacent, `0` opposite) |

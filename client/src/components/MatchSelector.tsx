@@ -50,15 +50,15 @@ export function MatchSelector({
   return (
     <section aria-label="All live matches by format and league" className="mb-4 space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1 overflow-x-auto rounded-xl bg-stadium-900 p-1 ring-1 ring-slate-800/80">
+        <div className="flex items-center gap-1 overflow-x-auto rounded-xl bg-[#18202A] p-1 ring-1 ring-white/10">
           {filters.map((item) => (
             <button
               key={item.key}
               type="button"
               onClick={() => onFilterChange(item.key)}
-              className={`shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
+              className={`shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0057FF] ${
                 filter === item.key
-                  ? "bg-emerald-500 text-slate-950"
+                  ? "bg-[#0057FF] text-white shadow-sm shadow-[#0057FF]/30"
                   : "text-slate-400 hover:text-white"
               }`}
             >
@@ -81,10 +81,10 @@ export function MatchSelector({
               key={m.id}
               type="button"
               onClick={() => onSelectMatch(m.id)}
-              className={`min-w-[220px] shrink-0 rounded-xl border p-3 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 sm:min-w-[235px] ${
+              className={`min-w-[220px] shrink-0 rounded-xl border p-3 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0057FF] sm:min-w-[235px] ${
                 isActive
-                  ? "border-emerald-500/60 bg-gradient-to-br from-emerald-500/15 to-stadium-900 shadow-md shadow-emerald-950/30"
-                  : "border-slate-800 bg-stadium-900/85 hover:border-slate-700 hover:bg-stadium-850"
+                  ? "border-[#00A260] bg-[#18202A] shadow-md shadow-[#00A260]/20 ring-1 ring-[#00A260]/40"
+                  : "border-white/10 bg-[#18202A]/85 hover:border-white/20 hover:bg-[#1E2733]"
               }`}
             >
               <div className="flex items-center justify-between gap-2 text-[10px]">
@@ -100,8 +100,18 @@ export function MatchSelector({
                     </span>
                   )}
                 </div>
-                <span className="inline-flex items-center gap-1 font-semibold text-emerald-300">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse-dot" />
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[9px] font-bold ${
+                    m.status === "live"
+                      ? "bg-[#FF3B30]/15 text-[#FF3B30]"
+                      : "bg-[#00A260]/15 text-[#00A260]"
+                  }`}
+                >
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full animate-pulse-dot ${
+                      m.status === "live" ? "bg-[#FF3B30]" : "bg-[#00A260]"
+                    }`}
+                  />
                   {m.status === "toss"
                     ? "TOSS"
                     : m.status === "team_declaration"

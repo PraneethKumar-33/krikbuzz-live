@@ -32,10 +32,14 @@ export function BallFeed({ balls }: Props) {
                 key={ball.seq}
                 className={`flex gap-3 rounded-xl border p-3 transition-colors ${
                   idx === 0
-                    ? "animate-ball-in border-emerald-500/30 bg-emerald-500/[0.04]"
+                    ? "animate-ball-in border-[#00A260]/45 bg-[#00A260]/[0.07]"
                     : ball.isWicket
-                      ? "border-red-500/25 bg-red-500/[0.04]"
-                      : "border-slate-800/80 bg-stadium-850/60"
+                      ? "border-[#FF3B30]/40 bg-[#FF3B30]/[0.06]"
+                      : ball.runsOffBat === 6
+                        ? "border-[#B6FF2E]/30 bg-[#B6FF2E]/[0.04]"
+                        : ball.runsOffBat === 4
+                          ? "border-[#EDD500]/30 bg-[#EDD500]/[0.04]"
+                          : "border-white/[0.06] bg-[#0F141A]/70"
                 }`}
               >
                 <div className="flex shrink-0 flex-col items-center gap-1 pt-0.5">

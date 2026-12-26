@@ -8,6 +8,8 @@ import type {
   BallOverrideInput,
   BallRecord,
   ExtraType,
+  HistoryInningsSummary,
+  MatchHistoryRecord,
   MatchScorecard
 } from "../types.js";
 import { getOverRuns, scorePredictionBucket } from "./predictionEngine.js";
@@ -482,6 +484,94 @@ export class BallSimulator {
           this.scheduleTransition(matchId, config.inningsBreakMs, "start_innings_2");
         } else {
           match = await this.repo.updateMatchState(matchId, { status: "completed" });
+
+          // Permanently record this completed match into match_history
+          const inn1 = postScorecard.innings1;
+          const inn2 = postScorecard.innings2;
+          const teamAShort = match.teamAShort;
+          const teamBShort = match.teamBShort;
+          const shortFor = (teamName: string) =>
+            teamName === match!.teamA ? teamAShort : teamBShort;
+
+          const allBatters = [...inn1.batters, ...(inn2?.batters || [])];
+          const topBatter = [...allBatters].sort((a, b) => b.runs - a.runs || a.balls - b.balls)[0];
+          const allBowlers = [...inn1.bowlers, ...(inn2?.bowlers || [])];
+          const topBowler = [...allBowlers].sort((a, b) => b.wickets - a.wickets || a.runs - b.runs)[0];
+
+          const pomName = topBatter
+            ? topBatter.name
+            : topBowler
+              ? topBowler.name
+              : match.teamA;
+          const pomShort = topBatter ? shortFor(topBatter.team) : topBowler ? shortFor(topBowler.team) : teamAShort;
+
+          let winnerShort: string | null = null;
+          if (postScorecard.resultText?.startsWith(match.teamA)) winnerShort = teamAShort;
+          else if (postScorecard.resultText?.startsWith(match.teamB)) winnerShort = teamBShort;
+
+          const toHistoryInn = (inn: typeof inn1): HistoryInningsSummary => ({
+            team: inn.battingTeam,
+            short: shortFor(inn.battingTeam),
+            runs: inn.runs,
+            wickets: inn.wickets,
+            overs: inn.overs,
+            topBatters: [...inn.batters]
+              .sort((a, b) => b.runs - a.runs || a.balls - b.balls)
+              .slice(0, 4)
+              .map((b) => ({ name: b.name, runs: b.runs, balls: b.balls, fours: b.fours, sixes: b.sixes })),
+            topBowlers: [...inn.bowlers]
+              .filter((b) => b.legalBalls > 0)
+              .sort((a, b) => b.wickets - a.wickets || a.runs - b.runs)
+              .slice(0, 3)
+              .map((b) => ({ name: b.name, overs: b.overs, runs: b.runs, wickets: b.wickets }))
+          });
+
+          const historyRecord: MatchHistoryRecord = {
+            id: `live-${match.id}-loop-${match.loopNumber}`,
+            matchId: match.id,
+            loopNumber: match.loopNumber,
+            title: match.title,
+            shortTitle: match.shortTitle,
+            seriesLabel: match.context?.seriesLabel || `${match.format.toUpperCase()} Live`,
+            format: match.format,
+            category: match.category,
+            venue: match.venue,
+            teamA: match.teamA,
+            teamAShort: match.teamAShort,
+            teamB: match.teamB,
+            teamBShort: match.teamBShort,
+            tossSummary: match.context?.toss.summary || "",
+            resultText: postScorecard.resultText || "Match completed",
+            winnerShort,
+            playerOfMatch: pomName,
+            playerOfMatchShort: pomShort,
+            attendance: postScorecard.attendance?.attendance ?? 0,
+            capacity: postScorecard.attendance?.capacity ?? 0,
+            weatherSummary: match.context?.weather
+              ? `${match.context.weather.condition} · ${match.context.weather.tempC}°C`
+              : "",
+            innings1: toHistoryInn(inn1),
+            innings2: inn2 ? toHistoryInn(inn2) : null,
+            highlights: [
+              topBatter
+                ? `${topBatter.name} led the scoring with ${topBatter.runs} off ${topBatter.balls} balls.`
+                : `${inn1.battingTeam} posted ${inn1.runs}/${inn1.wickets}.`,
+              topBowler
+                ? `${topBowler.name} topped the bowling chart with ${topBowler.wickets}/${topBowler.runs} in ${topBowler.overs} overs.`
+                : `Tight bowling contest throughout both innings.`,
+              postScorecard.resultText || "Thrilling finish recorded live."
+            ],
+            source: "live_recorded",
+            playedAt: new Date().toISOString()
+          };
+
+          await this.repo.insertMatchHistory(historyRecord);
+          await this.wsHub.broadcast(matchId, {
+            type: "match_recorded",
+            matchId,
+            record: historyRecord
+          });
+
           await this.wsHub.broadcast(matchId, {
             type: "match_status",
             matchId,
