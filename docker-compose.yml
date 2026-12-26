@@ -1,0 +1,43 @@
+# G1 Demo: 2 API/WebSocket instances scaled horizontally with Redis pub/sub + Nginx
+services:
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+
+  api-1:
+    build: .
+    environment:
+      - PORT=3000
+      - NODE_ENV=production
+      - INSTANCE_ID=api-1
+      - REDIS_URL=redis://redis:6379
+      - ENABLE_SIMULATOR=true
+      - JWT_SECRET=${JWT_SECRET:-compose-demo-secret-change-me}
+      - DATABASE_URL=${DATABASE_URL:-}
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+    depends_on:
+      - redis
+
+  api-2:
+    build: .
+    environment:
+      - PORT=3000
+      - NODE_ENV=production
+      - INSTANCE_ID=api-2
+      - REDIS_URL=redis://redis:6379
+      - ENABLE_SIMULATOR=false # Only api-1 runs the single demo ball simulator
+      - JWT_SECRET=${JWT_SECRET:-compose-demo-secret-change-me}
+      - DATABASE_URL=${DATABASE_URL:-}
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+    depends_on:
+      - redis
+
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - api-1
+      - api-2
