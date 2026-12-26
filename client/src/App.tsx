@@ -7,6 +7,7 @@ import {
   LogIn,
   LogOut,
   MessageSquare,
+  PanelRightClose,
   RefreshCw,
   Sparkles,
   Target,
@@ -43,6 +44,7 @@ export default function App() {
   const [matchesList, setMatchesList] = useState<MatchListItem[]>([]);
   const [mobileTab, setMobileTab] = useState<TabKey>("live");
   const [desktopTab, setDesktopTab] = useState<SideTabKey>("predict");
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [wicketAlertsEnabled, setWicketAlertsEnabled] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [selectedPlayer, setSelectedPlayer] = useState<SelectedPlayerRef | null>(null);
@@ -159,6 +161,26 @@ export default function App() {
     }
   };
 
+  // Allow Escape to close desktop right-side drawer when no modal is open
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && drawerOpen && !selectedPlayer && !authOpen) {
+        setDrawerOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [drawerOpen, selectedPlayer, authOpen]);
+
+  const toggleDesktopDrawer = (tab: SideTabKey) => {
+    if (drawerOpen && desktopTab === tab) {
+      setDrawerOpen(false);
+    } else {
+      setDesktopTab(tab);
+      setDrawerOpen(true);
+    }
+  };
+
   const handleLogout = () => {
     clearAuth();
     setUser(null);
@@ -210,7 +232,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-dvh pb-20 lg:pb-8">
+    <div className="min-h-dvh pb-20 lg:pb-10 lg:pr-[68px]">
       {/* Screen-reader live updates */}
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {stream.lastWicketAlert?.text ||
@@ -221,7 +243,7 @@ export default function App() {
 
       {/* Top Sticky Navbar */}
       <header className="sticky top-0 z-30 border-b border-slate-800/80 bg-stadium-950/85 backdrop-blur-md">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-3 sm:px-5">
+        <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-2 px-3 sm:px-5">
           <div className="flex items-center gap-2.5">
             <img src="/icon.svg" alt="" className="h-7 w-7 rounded-lg" />
             <div className="leading-none">
@@ -296,8 +318,8 @@ export default function App() {
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="mx-auto max-w-6xl px-3 pt-4 sm:px-5">
+      {/* Main Content — wide broadcast canvas */}
+      <main className="mx-auto max-w-[1440px] px-3 pt-4 sm:px-5">
         {/* Men's & Women's International Match Switcher */}
         <MatchSelector
           matches={matchesList}
@@ -338,12 +360,9 @@ export default function App() {
 
         {/* Loading skeleton */}
         {stream.loading && (
-          <div className="grid gap-4 lg:grid-cols-12">
-            <div className="space-y-4 lg:col-span-7">
-              <div className="h-52 animate-pulse rounded-2xl bg-slate-900" />
-              <div className="h-64 animate-pulse rounded-2xl bg-slate-900" />
-            </div>
-            <div className="hidden h-96 animate-pulse rounded-2xl bg-slate-900 lg:col-span-5 lg:block" />
+          <div className="space-y-4">
+            <div className="h-60 animate-pulse rounded-2xl bg-slate-900" />
+            <div className="h-64 animate-pulse rounded-2xl bg-slate-900" />
           </div>
         )}
 
@@ -361,11 +380,11 @@ export default function App() {
           </div>
         )}
 
-        {/* Loaded dashboard */}
+        {/* Loaded dashboard — wide full-width scorecard + collapsible right-side drawer */}
         {!stream.loading && stream.match && stream.scorecard && (
-          <div className="grid gap-4 lg:grid-cols-12">
-            {/* Left column (always shown on desktop, shown on "live" tab on mobile) */}
-            <div className={`space-y-4 lg:col-span-7 ${mobileTab === "live" ? "block" : "hidden lg:block"}`}>
+          <div className="space-y-4">
+            {/* Wide primary match centre column */}
+            <div className={`space-y-4 ${mobileTab === "live" ? "block" : "hidden lg:block"}`}>
               <ScoreboardCard
                 match={stream.match}
                 scorecard={stream.scorecard}
@@ -383,22 +402,23 @@ export default function App() {
 
               {user?.role === "admin" && <AdminControls matchId={activeMatchId} />}
 
-              <ScorecardTables
-                match={stream.match}
-                scorecard={stream.scorecard}
-                onSelectPlayer={setSelectedPlayer}
-              />
-
-              <BallFeed balls={stream.balls} />
+              <div className="grid gap-4 xl:grid-cols-12">
+                <div className="xl:col-span-6">
+                  <ScorecardTables
+                    match={stream.match}
+                    scorecard={stream.scorecard}
+                    onSelectPlayer={setSelectedPlayer}
+                  />
+                </div>
+                <div className="xl:col-span-6">
+                  <BallFeed balls={stream.balls} />
+                </div>
+              </div>
             </div>
 
-            {/* Right column (tabbed panel on desktop, dedicated full view on mobile tabs) */}
-            <aside
-              className={`lg:col-span-5 ${mobileTab !== "live" ? "block" : "hidden lg:block"}`}
-              aria-label="Match interactions"
-            >
-              {/* Mobile compact mini-score strip when away from Live tab */}
-              <div className="mb-3 flex items-center justify-between rounded-xl border border-slate-800 bg-stadium-900 px-3 py-2 text-xs lg:hidden">
+            {/* Mobile dedicated interactive tab panel */}
+            <aside className={`${mobileTab !== "live" ? "block" : "hidden"} lg:hidden`} aria-label="Match interactions">
+              <div className="mb-3 flex items-center justify-between rounded-xl border border-slate-800 bg-stadium-900 px-3 py-2 text-xs">
                 <span className="font-semibold text-slate-200">
                   {stream.scorecard.activeInnings.battingTeam}
                 </span>
@@ -407,40 +427,104 @@ export default function App() {
                 </span>
               </div>
 
-              <div className="crex-card sticky top-[4.5rem] rounded-2xl p-4">
-                {/* Desktop tab switcher */}
-                <div role="tablist" className="mb-4 hidden grid-cols-4 gap-1 rounded-xl bg-slate-950/90 p-1 lg:grid">
-                  {sideTabs.map(({ key, label, Icon }) => (
-                    <button
-                      key={key}
-                      type="button"
-                      role="tab"
-                      aria-selected={desktopTab === key}
-                      onClick={() => setDesktopTab(key)}
-                      className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
-                        desktopTab === key
-                          ? "bg-emerald-500 text-slate-950 shadow-sm"
-                          : "text-slate-400 hover:text-white"
-                      }`}
-                    >
-                      <Icon className="h-3.5 w-3.5" />
-                      {label}
-                    </button>
-                  ))}
-                </div>
-
-                {/* Desktop active tab */}
-                <div className="hidden lg:block">{renderInteractivePanel(desktopTab)}</div>
-
-                {/* Mobile active tab */}
-                <div className="lg:hidden">
-                  {mobileTab !== "live" && renderInteractivePanel(mobileTab)}
-                </div>
+              <div className="crex-card rounded-2xl p-4">
+                {mobileTab !== "live" && renderInteractivePanel(mobileTab)}
               </div>
             </aside>
           </div>
         )}
       </main>
+
+      {/* Desktop Right-Side Vertical Toggle Rail (Predict / Chat / Ask AI / Ranks) */}
+      <aside
+        aria-label="Quick interaction dock"
+        className="fixed bottom-0 right-0 top-14 z-30 hidden w-[68px] flex-col items-center gap-2 border-l border-slate-800/90 bg-stadium-950/92 py-4 backdrop-blur-md lg:flex"
+      >
+        {sideTabs.map(({ key, label, Icon }) => {
+          const isActive = drawerOpen && desktopTab === key;
+          return (
+            <button
+              key={key}
+              type="button"
+              onClick={() => toggleDesktopDrawer(key)}
+              aria-pressed={isActive}
+              title={isActive ? `Close ${label}` : `Open ${label}`}
+              className={`group relative flex w-14 flex-col items-center gap-1 rounded-xl py-2.5 text-[10px] font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
+                isActive
+                  ? "bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/25"
+                  : "text-slate-400 hover:bg-slate-800/80 hover:text-white"
+              }`}
+            >
+              {isActive && (
+                <span className="absolute -left-[7px] top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-emerald-400" />
+              )}
+              <Icon className="h-4 w-4" />
+              <span>{label}</span>
+              {key === "chat" && stream.chatMessages.length > 0 && !isActive && (
+                <span className="absolute right-2 top-1.5 h-2 w-2 rounded-full bg-emerald-400 ring-2 ring-stadium-950" />
+              )}
+            </button>
+          );
+        })}
+      </aside>
+
+      {/* Desktop Slide-Out Right Drawer */}
+      {!stream.loading && stream.scorecard && (
+        <>
+          {drawerOpen && (
+            <div
+              className="fixed inset-0 top-14 z-30 hidden bg-black/30 backdrop-blur-[1px] lg:block"
+              onClick={() => setDrawerOpen(false)}
+              aria-hidden="true"
+            />
+          )}
+          <div
+            role="complementary"
+            aria-label={`${desktopTab} panel`}
+            aria-hidden={!drawerOpen}
+            className={`fixed bottom-0 right-[68px] top-14 z-40 hidden w-[390px] max-w-[calc(100vw-80px)] flex-col border-l border-slate-700/80 bg-stadium-900/98 shadow-2xl shadow-black/70 backdrop-blur-xl transition-transform duration-300 ease-out lg:flex ${
+              drawerOpen ? "translate-x-0" : "pointer-events-none translate-x-[115%]"
+            }`}
+          >
+            {/* Drawer Header + inline tab switcher + close toggle */}
+            <div className="flex items-center justify-between gap-2 border-b border-slate-800/90 px-4 py-3">
+              <div role="tablist" className="grid flex-1 grid-cols-4 gap-1 rounded-xl bg-slate-950/90 p-1">
+                {sideTabs.map(({ key, label, Icon }) => (
+                  <button
+                    key={key}
+                    type="button"
+                    role="tab"
+                    aria-selected={desktopTab === key}
+                    onClick={() => setDesktopTab(key)}
+                    className={`inline-flex items-center justify-center gap-1 rounded-lg py-1.5 text-[11px] font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
+                      desktopTab === key
+                        ? "bg-emerald-500 text-slate-950"
+                        : "text-slate-400 hover:text-white"
+                    }`}
+                  >
+                    <Icon className="h-3 w-3" />
+                    <span className="truncate">{label}</span>
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => setDrawerOpen(false)}
+                aria-label="Collapse right panel"
+                title="Collapse panel (Esc)"
+                className="shrink-0 rounded-lg border border-slate-700/80 bg-slate-950/80 p-1.5 text-slate-400 transition hover:bg-slate-800 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+              >
+                <PanelRightClose className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Scrollable Drawer Body */}
+            <div className="flex-1 overflow-y-auto p-4">
+              {renderInteractivePanel(desktopTab)}
+            </div>
+          </div>
+        </>
+      )}
 
       {/* Mobile Bottom Navigation */}
       <nav

@@ -153,10 +153,10 @@ export function BallSpotlightOrb({ ball }: { ball: Ball | null }) {
   return (
     <div
       key={ball.seq}
-      className={`anim-orb-pop flex h-20 w-20 shrink-0 flex-col items-center justify-center rounded-2xl border-2 text-center transition-all ${style}`}
+      className={`anim-orb-pop flex h-20 w-20 shrink-0 flex-col items-center justify-center rounded-2xl border-2 text-center transition-all sm:h-24 sm:w-24 ${style}`}
     >
-      <span className="tabular text-3xl font-black leading-none">{main}</span>
-      <span className="mt-1 text-[10px] font-extrabold tracking-widest opacity-90">{sub}</span>
+      <span className="tabular text-3xl font-black leading-none sm:text-4xl">{main}</span>
+      <span className="mt-1 text-[10px] font-extrabold tracking-widest opacity-90 sm:text-[11px]">{sub}</span>
     </div>
   );
 }

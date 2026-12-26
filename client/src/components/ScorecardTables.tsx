@@ -11,7 +11,7 @@ interface Props {
 }
 
 export function ScorecardTables({ match, scorecard, onSelectPlayer }: Props) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
   const [viewInn, setViewInn] = useState<1 | 2>(scorecard.currentInnings === 2 ? 2 : 1);
 
   const inn = viewInn === 2 && scorecard.innings2 ? scorecard.innings2 : scorecard.innings1;
