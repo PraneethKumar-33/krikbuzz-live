@@ -4,6 +4,7 @@ import type {
   ChatMessage,
   LeaderboardEntry,
   MatchInfo,
+  MatchListItem,
   Prediction,
   PredictionBucket,
   Scorecard,
@@ -103,6 +104,9 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ email, password })
     });
+  },
+  listMatches() {
+    return request<{ matches: MatchListItem[] }>("/api/matches");
   },
   getMatch(matchId: string) {
     return request<{ match: MatchInfo; scorecard: Scorecard; recentBalls: Ball[] }>(

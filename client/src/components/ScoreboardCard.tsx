@@ -1,5 +1,7 @@
 import { Flame, Sparkles, Trophy } from "lucide-react";
+import { getTeamColor } from "../lib/flags";
 import { chipColorClass } from "../lib/format";
+import { TeamFlag } from "./TeamFlag";
 import type { InningsSummary, MatchInfo, Scorecard } from "../types";
 
 interface Props {
@@ -19,26 +21,45 @@ export function ScoreboardCard({ match, scorecard, inningsSummaries }: Props) {
   const bowlShort =
     active.bowlingTeam === match.teamA ? match.teamAShort : match.teamBShort;
 
+  const wp = scorecard.winProbability;
+  const colorA = getTeamColor(wp.teamAShort);
+  const colorB = getTeamColor(wp.teamBShort);
+
+  const statusLabel =
+    scorecard.status === "toss"
+      ? "COIN TOSS"
+      : scorecard.status === "team_declaration"
+        ? "PLAYING XI ANNOUNCED"
+        : scorecard.status === "innings_break"
+          ? "INNINGS BREAK"
+          : scorecard.status === "completed"
+            ? "FINAL"
+            : `LIVE · INN ${scorecard.currentInnings}`;
+
   return (
     <section
       aria-label="Live scoreboard"
       className="relative overflow-hidden rounded-2xl border border-slate-800/90 bg-gradient-to-br from-stadium-850 via-stadium-900 to-stadium-950 p-4 shadow-xl shadow-black/40 sm:p-5"
     >
-      {/* Subtle accent bar */}
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-emerald-500/0 via-emerald-400/80 to-sky-400/0" />
 
       {/* Match Header */}
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2.5 py-0.5 font-semibold text-emerald-300 ring-1 ring-emerald-500/30">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse-dot" />
-            {scorecard.status === "innings_break"
-              ? "INNINGS BREAK"
-              : scorecard.status === "completed"
-                ? "FINAL"
-                : `LIVE · INN ${scorecard.currentInnings}`}
+            {statusLabel}
           </span>
-          <span className="truncate">{match.venue}</span>
+          <span
+            className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+              match.category === "women"
+                ? "bg-fuchsia-500/15 text-fuchsia-300 ring-1 ring-fuchsia-500/30"
+                : "bg-sky-500/15 text-sky-300 ring-1 ring-sky-500/30"
+            }`}
+          >
+            {match.category === "women" ? "Women's T20I" : "Men's T20I"}
+          </span>
+          <span className="truncate">{match.context?.seriesLabel || match.venue}</span>
         </div>
         <span className="font-mono text-[11px] text-slate-500">
           {scorecard.oversPerInnings} OV · Loop #{scorecard.loopNumber} · Seq #{scorecard.lastSeq}
@@ -49,13 +70,16 @@ export function ScoreboardCard({ match, scorecard, inningsSummaries }: Props) {
       <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="flex items-center gap-2">
+            <TeamFlag shortName={batShort} size="lg" />
             <span className="rounded-md bg-slate-800 px-2 py-0.5 text-xs font-bold tracking-wide text-slate-200 ring-1 ring-slate-700">
               {batShort}
             </span>
-            <h1 className="text-base font-semibold text-slate-200 sm:text-lg">
+            <h1 className="text-base font-semibold text-slate-100 sm:text-lg">
               {active.battingTeam}
             </h1>
-            <span className="text-xs text-slate-500">vs {bowlShort}</span>
+            <span className="inline-flex items-center gap-1.5 text-xs text-slate-500">
+              vs <TeamFlag shortName={bowlShort} size="sm" /> {bowlShort}
+            </span>
           </div>
 
           <div className="mt-1.5 flex items-baseline gap-3">
@@ -99,7 +123,7 @@ export function ScoreboardCard({ match, scorecard, inningsSummaries }: Props) {
 
           {scorecard.innings2 && scorecard.target !== null && (
             <p className="text-xs text-slate-400">
-              {match.teamAShort}:{" "}
+              {scorecard.innings1.battingTeam}:{" "}
               <span className="tabular font-semibold text-slate-200">
                 {scorecard.innings1.runs}/{scorecard.innings1.wickets}
               </span>{" "}
@@ -110,11 +134,37 @@ export function ScoreboardCard({ match, scorecard, inningsSummaries }: Props) {
         </div>
       </div>
 
+      {/* Live Win Probability Bar */}
+      <div className="mt-4 rounded-xl border border-slate-800/80 bg-slate-950/60 p-3">
+        <div className="flex items-center justify-between gap-2 text-[11px]">
+          <span className={`inline-flex items-center gap-1.5 tabular font-bold ${colorA.text}`}>
+            <TeamFlag shortName={wp.teamAShort} size="sm" /> {wp.teamAShort} {wp.teamAPct}%
+          </span>
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            Live Win Probability
+          </span>
+          <span className={`inline-flex items-center gap-1.5 tabular font-bold ${colorB.text}`}>
+            {wp.teamBPct}% {wp.teamBShort} <TeamFlag shortName={wp.teamBShort} size="sm" />
+          </span>
+        </div>
+        <div className="mt-1.5 flex h-2.5 w-full overflow-hidden rounded-full bg-slate-800">
+          <div
+            className={`${colorA.bar} h-full transition-all duration-700 ease-out`}
+            style={{ width: `${wp.teamAPct}%` }}
+          />
+          <div
+            className={`${colorB.bar} h-full transition-all duration-700 ease-out`}
+            style={{ width: `${wp.teamBPct}%` }}
+          />
+        </div>
+        <div className="mt-1 text-center text-[10px] text-slate-400">{wp.note}</div>
+      </div>
+
       {/* Chase / Result Banner */}
       {scorecard.resultText ? (
         <div className="mt-3 flex items-center gap-2 rounded-xl bg-emerald-500/15 px-3 py-2 text-sm font-semibold text-emerald-200 ring-1 ring-emerald-500/30">
           <Trophy className="h-4 w-4 shrink-0 text-amber-300" />
-          <span>{scorecard.resultText} — next match starts shortly!</span>
+          <span>{scorecard.resultText} — next toss &amp; match start shortly!</span>
         </div>
       ) : scorecard.target !== null && scorecard.runsNeeded !== null && scorecard.ballsRemaining !== null ? (
         <div className="mt-3 flex items-center gap-2 rounded-xl bg-sky-500/10 px-3 py-2 text-xs font-medium text-sky-200 ring-1 ring-sky-500/25 sm:text-sm">

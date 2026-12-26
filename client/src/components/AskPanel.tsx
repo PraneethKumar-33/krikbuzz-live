@@ -14,9 +14,11 @@ interface QaItem {
 }
 
 const SUGGESTIONS = [
+  "Who won the toss?",
+  "What is the weather?",
+  "Stadium capacity?",
+  "Win probability?",
   "Who is the top scorer?",
-  "Who took the most wickets?",
-  "What is the best economy rate?",
   "What will the weather be tomorrow?"
 ];
 

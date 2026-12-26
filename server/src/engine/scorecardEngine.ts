@@ -1,4 +1,5 @@
 import type {
+  AttendanceInfo,
   BallRecord,
   BatterStats,
   BowlerStats,
@@ -8,9 +9,10 @@ import type {
   MatchRecord,
   MatchScorecard,
   OverBreakdown,
-  PredictionBucket
+  PredictionBucket,
+  WinProbability
 } from "../types.js";
-import { getSquadForInnings } from "./teams.js";
+import { getSquadForInnings, getSquadsForInnings } from "./teams.js";
 
 export function isLegalDelivery(extraType: ExtraType): boolean {
   return extraType !== "wide" && extraType !== "no_ball";
@@ -27,7 +29,9 @@ export function calcRunRate(runs: number, legalBalls: number): number {
   return Number(((runs * 6) / legalBalls).toFixed(2));
 }
 
-export function formatBallLabel(ball: Pick<BallRecord, "isWicket" | "extraType" | "totalRuns" | "runsOffBat" | "extraRuns">): string {
+export function formatBallLabel(
+  ball: Pick<BallRecord, "isWicket" | "extraType" | "totalRuns" | "runsOffBat" | "extraRuns">
+): string {
   if (ball.isWicket) return "W";
   if (ball.extraType === "wide") return ball.extraRuns > 1 ? `${ball.extraRuns}Wd` : "Wd";
   if (ball.extraType === "no_ball") {
@@ -44,12 +48,141 @@ export function classifyBucket(runs: number): PredictionBucket {
   return "11+";
 }
 
+function clamp(n: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, n));
+}
+
+function sigmoid(x: number): number {
+  return 1 / (1 + Math.exp(-x));
+}
+
+/**
+ * Deterministic live Win Probability model updating on every delivery.
+ * - Innings 1: compares current pace vs T20I par rate and wickets in hand.
+ * - Innings 2: logistic chase model weighing required rate, wickets left, and balls remaining.
+ */
+export function computeWinProbability(
+  match: Pick<MatchRecord, "teamA" | "teamAShort" | "teamB" | "teamBShort" | "category" | "oversPerInnings" | "context">,
+  innings1: InningsScorecard,
+  innings2: InningsScorecard | null,
+  resultText: string | null
+): WinProbability {
+  const battingFirstIsA = (match.context?.battingFirstKey ?? "teamA") === "teamA";
+  const parRpo = match.category === "women" ? 8.2 : 9.6;
+  const maxBalls = match.oversPerInnings * 6;
+
+  let firstTeamPct = 50;
+  let note = "Match evenly poised";
+
+  if (innings2 && innings1.completed) {
+    const target = innings1.runs + 1;
+    const needed = target - innings2.runs;
+    const ballsLeft = Math.max(0, maxBalls - innings2.legalBalls);
+    const wicketsLeft = Math.max(0, 10 - innings2.wickets);
+
+    if (innings2.runs >= target) {
+      firstTeamPct = 0;
+      note = `${innings2.battingTeam} won the chase`;
+    } else if (innings2.completed) {
+      if (innings2.runs === innings1.runs) {
+        firstTeamPct = 50;
+        note = "Scores level — match tied";
+      } else {
+        firstTeamPct = 100;
+        note = `${innings1.battingTeam} defended the target`;
+      }
+    } else if (wicketsLeft <= 0) {
+      firstTeamPct = 100;
+      note = "All out";
+    } else {
+      const rrr = ballsLeft > 0 ? (needed * 6) / ballsLeft : 99;
+      const rateDiff = parRpo - rrr; // positive = easy chase for chasing team
+      const wicketBonus = (wicketsLeft - 6) * 0.28;
+      const closeness = Math.max(0.6, 1 - (ballsLeft / maxBalls) * 0.35);
+      const chaseLogit = (rateDiff * 0.32 + wicketBonus) * closeness;
+      const chasingPct = clamp(Math.round(sigmoid(chaseLogit) * 100), 1, 99);
+      firstTeamPct = 100 - chasingPct;
+      note =
+        chasingPct >= 60
+          ? `${innings2.battingTeam} ahead of required rate`
+          : chasingPct <= 40
+            ? `${innings1.battingTeam} applying pressure`
+            : "Tight chase — anyone's game";
+    }
+  } else {
+    // Innings 1: compare projected score to par score + wickets in hand
+    const progress = innings1.legalBalls / maxBalls;
+    if (innings1.legalBalls === 0) {
+      firstTeamPct = 50;
+      note = "Opening ball — even contest";
+    } else {
+      const rpoDiff = innings1.runRate - parRpo;
+      const wicketDelta = 10 - innings1.wickets - (10 - progress * 4.2);
+      const logit = (rpoDiff * 0.22 + wicketDelta * 0.26) * (0.45 + progress * 0.75);
+      firstTeamPct = clamp(Math.round(sigmoid(logit) * 100), 6, 94);
+      note =
+        firstTeamPct >= 60
+          ? `${innings1.battingTeam} above par pace`
+          : firstTeamPct <= 40
+            ? `${innings1.bowlingTeam} on top with the ball`
+            : "Evenly matched in the 1st innings";
+    }
+  }
+
+  if (resultText === "Match tied!") {
+    firstTeamPct = 50;
+  }
+
+  const teamAPct = battingFirstIsA ? firstTeamPct : 100 - firstTeamPct;
+  const teamBPct = 100 - teamAPct;
+  const favored = teamAPct >= teamBPct ? match.teamAShort : match.teamBShort;
+  const favoredPct = Math.max(teamAPct, teamBPct);
+
+  return {
+    teamA: match.teamA,
+    teamAShort: match.teamAShort,
+    teamAPct,
+    teamB: match.teamB,
+    teamBShort: match.teamBShort,
+    teamBPct,
+    favored,
+    favoredPct,
+    note
+  };
+}
+
+export function computeAttendance(
+  match: Pick<MatchRecord, "context" | "oversPerInnings">,
+  totalBalls: number
+): AttendanceInfo | null {
+  const ctx = match.context;
+  if (!ctx) return null;
+  const maxExpected = match.oversPerInnings * 12;
+  const progress = clamp(totalBalls / Math.max(1, maxExpected), 0, 1);
+  // Subtle realistic climb as fans fill seats after start
+  const targetMax = Math.round(ctx.capacity * 0.985);
+  const growth = Math.round((targetMax - ctx.baseAttendance) * 0.42 * progress);
+  const attendance = Math.min(ctx.capacity, ctx.baseAttendance + growth);
+  const fillPercent = Number(((attendance / ctx.capacity) * 100).toFixed(1));
+
+  return {
+    venue: ctx.venue,
+    city: ctx.city,
+    capacity: ctx.capacity,
+    attendance,
+    fillPercent
+  };
+}
+
 export function computeInningsScorecard(
   innings: number,
   balls: BallRecord[],
-  oversPerInnings: number
+  oversPerInnings: number,
+  matchRef?: Pick<MatchRecord, "teamA" | "teamB" | "context">
 ): InningsScorecard {
-  const { batting, bowling } = getSquadForInnings(innings);
+  const { batting, bowling } = matchRef
+    ? getSquadsForInnings(matchRef, innings)
+    : getSquadForInnings(innings);
   const inningsBalls = balls
     .filter((b) => b.innings === innings)
     .sort((a, b) => a.seq - b.seq);
@@ -220,7 +353,6 @@ export function computeInningsScorecard(
       }
     }
 
-    // Rotate strike on odd runs (off bat, bye, leg_bye, or runs off wide/no-ball beyond penalty)
     const runsForSwap =
       ball.extraType === "wide" || ball.extraType === "no_ball"
         ? ball.runsOffBat
@@ -229,7 +361,6 @@ export function computeInningsScorecard(
       [striker, nonStriker] = [nonStriker, striker];
     }
 
-    // Swap ends at end of over
     if (ball.isLegal && legalBalls % 6 === 0) {
       [striker, nonStriker] = [nonStriker, striker];
       const nextOverIdx = Math.floor(legalBalls / 6);
@@ -243,7 +374,6 @@ export function computeInningsScorecard(
 
   const maxLegalBalls = oversPerInnings * 6;
   const completed = wickets >= 10 || legalBalls >= maxLegalBalls;
-
   const oversBreakdown = Array.from(overMap.values()).sort((a, b) => a.over - b.over);
 
   return {
@@ -272,11 +402,11 @@ export function buildMatchScorecard(
   loopBalls: BallRecord[],
   inningsSummaries?: InningsSummary[]
 ): MatchScorecard {
-  const innings1 = computeInningsScorecard(1, loopBalls, match.oversPerInnings);
+  const innings1 = computeInningsScorecard(1, loopBalls, match.oversPerInnings, match);
   const hasInnings2Balls = loopBalls.some((b) => b.innings === 2);
   const showInnings2 = match.currentInnings === 2 || hasInnings2Balls;
   const innings2 = showInnings2
-    ? computeInningsScorecard(2, loopBalls, match.oversPerInnings)
+    ? computeInningsScorecard(2, loopBalls, match.oversPerInnings, match)
     : null;
 
   const activeInnings = innings2 && match.currentInnings === 2 ? innings2 : innings1;
@@ -311,8 +441,11 @@ export function buildMatchScorecard(
   const currentOverStarted = Boolean(currentOverRecord && currentOverRecord.balls.length > 0);
 
   let nextPredictableOver: { innings: number; over: number } | null = null;
-  if (match.status === "live" && !activeInnings.completed && !resultText) {
-    // Next unstarted over in active innings
+  if (
+    (match.status === "live" || match.status === "toss" || match.status === "team_declaration") &&
+    !activeInnings.completed &&
+    !resultText
+  ) {
     const candidateOver = currentOverStarted ? currentOverNumber + 1 : currentOverNumber;
     if (candidateOver <= match.oversPerInnings) {
       nextPredictableOver = { innings: activeInnings.innings, over: candidateOver };
@@ -327,8 +460,12 @@ export function buildMatchScorecard(
       ? activeInnings.oversBreakdown[activeInnings.oversBreakdown.length - 1]
       : null);
 
+  const winProbability = computeWinProbability(match, innings1, innings2, resultText);
+  const attendance = computeAttendance(match, loopBalls.length);
+
   return {
     matchId: match.id,
+    category: match.category,
     loopNumber: match.loopNumber,
     status: match.status,
     currentInnings: activeInnings.innings,
@@ -351,6 +488,12 @@ export function buildMatchScorecard(
     innings2,
     activeInnings,
     inningsSummaries: inningsSummaries ?? match.inningsSummaries,
+    winProbability,
+    attendance,
+    toss: match.context?.toss ?? null,
+    weather: match.context?.weather ?? null,
+    teamAXI: match.context?.teamAXI ?? [],
+    teamBXI: match.context?.teamBXI ?? [],
     lastSeq: match.lastSeq
   };
 }
@@ -358,9 +501,28 @@ export function buildMatchScorecard(
 export interface MatchFactsSnapshot {
   matchId: string;
   title: string;
+  category: string;
   status: string;
   oversPerInnings: number;
   currentInnings: number;
+  toss: string | null;
+  venue: string | null;
+  capacity: number | null;
+  attendance: number | null;
+  fillPercent: number | null;
+  weather: {
+    condition: string;
+    tempC: number;
+    humidityPct: number;
+    windKph: number;
+    dewFactor: string;
+    pitchReport: string;
+  } | null;
+  winProbability: WinProbability;
+  teamACaptain: string | null;
+  teamBCaptain: string | null;
+  teamAXI: string[];
+  teamBXI: string[];
   innings1: {
     team: string;
     score: number;
@@ -389,8 +551,23 @@ export interface MatchFactsSnapshot {
   runsNeeded: number | null;
   ballsRemaining: number | null;
   resultText: string | null;
-  topScorer: { name: string; team: string; runs: number; balls: number; fours: number; sixes: number; strikeRate: number } | null;
-  topWicketTaker: { name: string; team: string; wickets: number; runs: number; overs: string; economy: number } | null;
+  topScorer: {
+    name: string;
+    team: string;
+    runs: number;
+    balls: number;
+    fours: number;
+    sixes: number;
+    strikeRate: number;
+  } | null;
+  topWicketTaker: {
+    name: string;
+    team: string;
+    wickets: number;
+    runs: number;
+    overs: string;
+    economy: number;
+  } | null;
   totalFours: number;
   totalSixes: number;
   totalWickets: number;
@@ -459,12 +636,36 @@ export function buildFactsSnapshot(
       isWicket: b.isWicket
     }));
 
+  const capA = match.context?.teamAXI.find((p) => p.isCaptain)?.name ?? null;
+  const capB = match.context?.teamBXI.find((p) => p.isCaptain)?.name ?? null;
+
   return {
     matchId: match.id,
     title: match.title,
+    category: match.category,
     status: scorecard.status,
     oversPerInnings: match.oversPerInnings,
     currentInnings: scorecard.currentInnings,
+    toss: match.context?.toss.summary ?? null,
+    venue: match.context ? `${match.context.venue}, ${match.context.city}` : match.venue,
+    capacity: scorecard.attendance?.capacity ?? null,
+    attendance: scorecard.attendance?.attendance ?? null,
+    fillPercent: scorecard.attendance?.fillPercent ?? null,
+    weather: match.context?.weather
+      ? {
+          condition: match.context.weather.condition,
+          tempC: match.context.weather.tempC,
+          humidityPct: match.context.weather.humidityPct,
+          windKph: match.context.weather.windKph,
+          dewFactor: match.context.weather.dewFactor,
+          pitchReport: match.context.weather.pitchReport
+        }
+      : null,
+    winProbability: scorecard.winProbability,
+    teamACaptain: capA,
+    teamBCaptain: capB,
+    teamAXI: match.context?.teamAXI.map((p) => p.name) ?? [],
+    teamBXI: match.context?.teamBXI.map((p) => p.name) ?? [],
     innings1: formatInnings(scorecard.innings1),
     innings2: scorecard.innings2 ? formatInnings(scorecard.innings2) : null,
     target: scorecard.target,

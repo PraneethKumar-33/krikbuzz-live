@@ -10,7 +10,7 @@ export interface AskMatchResponse {
 }
 
 const OUT_OF_SCOPE_PATTERNS: RegExp[] = [
-  /\b(weather|rain\s+tomorrow|temperature|forecast)\b/i,
+  /\b(weather.*tomorrow|rain\s+tomorrow|forecast\s+tomorrow|next\s+week.*weather)\b/i,
   /\b(salary|net\s+worth|income|contract\s+value|wife|girlfriend|married|age\s+of|birthday|hometown)\b/i,
   /\b(next\s+match|tomorrow'?s\s+match|world\s+cup\s+\d{4}|who\s+will\s+win\s+the\s+tournament|ipl\s+20\d{2}|career\s+stats|all[- ]time)\b/i,
   /\b(president|prime\s+minister|stock\s+price|bitcoin|recipe|capital\s+of|homework|write\s+a\s+poem)\b/i
@@ -105,6 +105,64 @@ export function answerDeterministically(
   }
 
   const active = snapshot.currentInnings === 2 && snapshot.innings2 ? snapshot.innings2 : snapshot.innings1;
+
+  // Toss
+  if (/\b(toss|won\s+the\s+toss|bat\s+first|bowl\s+first)\b/i.test(q) && snapshot.toss) {
+    return {
+      answer: snapshot.toss,
+      grounded: true,
+      refused: false,
+      source: "deterministic",
+      citations: ["match:toss"]
+    };
+  }
+
+  // Current match weather & pitch
+  if (/\b(weather|temperature|humidity|wind|dew|pitch)\b/i.test(q) && snapshot.weather) {
+    const w = snapshot.weather;
+    return {
+      answer: `Current stadium conditions at ${snapshot.venue || "the venue"}: ${w.condition}, ${w.tempC}°C, humidity ${w.humidityPct}%, wind ${w.windKph} km/h, dew factor ${w.dewFactor}. Pitch: ${w.pitchReport}`,
+      grounded: true,
+      refused: false,
+      source: "deterministic",
+      citations: ["match:weather", `temp:${w.tempC}`]
+    };
+  }
+
+  // Venue / capacity / attendance
+  if (/\b(venue|stadium|capacity|attendance|crowd|audience|seats?|filled)\b/i.test(q) && snapshot.capacity) {
+    return {
+      answer: `The match is at ${snapshot.venue} (capacity ${snapshot.capacity.toLocaleString("en-IN")}). Current audience attendance is ${snapshot.attendance?.toLocaleString("en-IN") ?? "unavailable"} (${snapshot.fillPercent ?? 0}% filled).`,
+      grounded: true,
+      refused: false,
+      source: "deterministic",
+      citations: ["match:venue", `capacity:${snapshot.capacity}`]
+    };
+  }
+
+  // Win probability
+  if (/\b(win\s+prob|probability|chance\s+to\s+win|who\s+is\s+favou?red|who\s+will\s+win)\b/i.test(q)) {
+    const wp = snapshot.winProbability;
+    return {
+      answer: `Current win probability: ${wp.teamA} ${wp.teamAPct}% vs ${wp.teamB} ${wp.teamBPct}%. ${wp.note}.`,
+      grounded: true,
+      refused: false,
+      source: "deterministic",
+      citations: ["match:winProbability", `${wp.teamAShort}:${wp.teamAPct}`, `${wp.teamBShort}:${wp.teamBPct}`]
+    };
+  }
+
+  // Captains / Playing XI
+  if (/\b(captain|captains|playing\s*xi|lineup|squad|team\s+declaration)\b/i.test(q) && (snapshot.teamACaptain || snapshot.teamBCaptain)) {
+    const [nameA, nameB] = snapshot.title.split(" vs ");
+    return {
+      answer: `Captains: ${snapshot.teamACaptain || "TBD"} (${nameA || "Team A"}) and ${snapshot.teamBCaptain || "TBD"} (${nameB || "Team B"}). Full Playing XIs are declared in the Match Info & Playing XI panel.`,
+      grounded: true,
+      refused: false,
+      source: "deterministic",
+      citations: ["match:playingXI"]
+    };
+  }
 
   // Top scorer
   if (/\b(top\s*scorer|highest\s*scorer|most\s*runs|leading\s*run|best\s*batter|who\s*scored\s*the\s*most)\b/i.test(q)) {

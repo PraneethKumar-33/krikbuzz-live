@@ -60,7 +60,7 @@ export interface MatchRepository {
   upsertMatch(match: MatchRecord): Promise<void>;
   updateMatchState(
     id: string,
-    patch: Partial<Pick<MatchRecord, "status" | "loopNumber" | "currentInnings" | "lastSeq" | "inningsSummaries">>
+    patch: Partial<Pick<MatchRecord, "status" | "loopNumber" | "currentInnings" | "lastSeq" | "inningsSummaries" | "context">>
   ): Promise<MatchRecord>;
 
   // Balls

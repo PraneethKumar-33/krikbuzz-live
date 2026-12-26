@@ -1,5 +1,79 @@
 export type UserRole = "fan" | "admin";
+export type GenderCategory = "men" | "women";
 export type PredictionBucket = "0-5" | "6-10" | "11+";
+export type MatchStatus =
+  | "toss"
+  | "team_declaration"
+  | "live"
+  | "innings_break"
+  | "completed";
+
+export interface PlayerProfile {
+  name: string;
+  role: "BAT" | "WK" | "AR" | "BOWL";
+  isCaptain?: boolean;
+  isWicketKeeper?: boolean;
+  bowlingStyle?: string;
+}
+
+export interface TossInfo {
+  winner: string;
+  winnerShort: string;
+  loser: string;
+  loserShort: string;
+  call: "Heads" | "Tails";
+  decision: "bat" | "bowl";
+  summary: string;
+  decidedAt: string;
+}
+
+export interface WeatherInfo {
+  condition: string;
+  icon: "sun" | "cloud" | "moon" | "wind" | "haze";
+  tempC: number;
+  humidityPct: number;
+  windKph: number;
+  windDir: string;
+  dewFactor: "Low" | "Moderate" | "High";
+  pitchReport: string;
+  source: "simulated";
+}
+
+export interface AttendanceInfo {
+  venue: string;
+  city: string;
+  capacity: number;
+  attendance: number;
+  fillPercent: number;
+}
+
+export interface WinProbability {
+  teamA: string;
+  teamAShort: string;
+  teamAPct: number;
+  teamB: string;
+  teamBShort: string;
+  teamBPct: number;
+  favored: string;
+  favoredPct: number;
+  note: string;
+}
+
+export interface MatchContext {
+  category: GenderCategory;
+  formatLabel: string;
+  seriesLabel: string;
+  venue: string;
+  city: string;
+  capacity: number;
+  baseAttendance: number;
+  toss: TossInfo;
+  weather: WeatherInfo;
+  battingFirstKey: "teamA" | "teamB";
+  declaredAt: string;
+  teamAXI: PlayerProfile[];
+  teamBXI: PlayerProfile[];
+}
 
 export interface User {
   id: string;
@@ -30,12 +104,30 @@ export interface MatchInfo {
   teamAShort: string;
   teamB: string;
   teamBShort: string;
+  category: GenderCategory;
   oversPerInnings: number;
-  status: "live" | "innings_break" | "completed";
+  status: MatchStatus;
   loopNumber: number;
   currentInnings: number;
   lastSeq: number;
   inningsSummaries: InningsSummary[];
+  context: MatchContext | null;
+}
+
+export interface MatchListItem extends MatchInfo {
+  scorecard: {
+    runs: number;
+    wickets: number;
+    overs: string;
+    runRate: number;
+    battingTeam: string;
+    bowlingTeam: string;
+    target: number | null;
+    resultText: string | null;
+    winProbability: WinProbability;
+    attendance: AttendanceInfo | null;
+    lastSeq: number;
+  };
 }
 
 export interface Ball {
@@ -136,8 +228,9 @@ export interface InningsScorecard {
 
 export interface Scorecard {
   matchId: string;
+  category: GenderCategory;
   loopNumber: number;
-  status: "live" | "innings_break" | "completed";
+  status: MatchStatus;
   currentInnings: number;
   oversPerInnings: number;
   target: number | null;
@@ -158,6 +251,12 @@ export interface Scorecard {
   innings2: InningsScorecard | null;
   activeInnings: InningsScorecard;
   inningsSummaries: InningsSummary[];
+  winProbability: WinProbability;
+  attendance: AttendanceInfo | null;
+  toss: TossInfo | null;
+  weather: WeatherInfo | null;
+  teamAXI: PlayerProfile[];
+  teamBXI: PlayerProfile[];
   lastSeq: number;
 }
 

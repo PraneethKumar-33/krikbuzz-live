@@ -19,25 +19,48 @@ import { AuthModal } from "./components/AuthModal";
 import { BallFeed } from "./components/BallFeed";
 import { ChatPanel } from "./components/ChatPanel";
 import { LeaderboardPanel } from "./components/LeaderboardPanel";
+import { MatchConditionsCard } from "./components/MatchConditionsCard";
+import { MatchSelector } from "./components/MatchSelector";
 import { PredictionsPanel } from "./components/PredictionsPanel";
 import { ScoreboardCard } from "./components/ScoreboardCard";
 import { ScorecardTables } from "./components/ScorecardTables";
 import { useMatchStream } from "./hooks/useMatchStream";
-import { clearAuth, getStoredUser } from "./lib/api";
-import type { Ball, User } from "./types";
+import { api, clearAuth, getStoredUser } from "./lib/api";
+import type { Ball, GenderCategory, MatchListItem, User } from "./types";
 
 type TabKey = "live" | "predict" | "chat" | "ask" | "ranks";
 type SideTabKey = "predict" | "chat" | "ask" | "ranks";
 
-const MATCH_ID = "demo";
+const DEFAULT_MATCH_ID = "demo";
 
 export default function App() {
   const [user, setUser] = useState<User | null>(() => getStoredUser());
   const [authOpen, setAuthOpen] = useState(false);
+  const [activeMatchId, setActiveMatchId] = useState(DEFAULT_MATCH_ID);
+  const [categoryFilter, setCategoryFilter] = useState<"all" | GenderCategory>("all");
+  const [matchesList, setMatchesList] = useState<MatchListItem[]>([]);
   const [mobileTab, setMobileTab] = useState<TabKey>("live");
   const [desktopTab, setDesktopTab] = useState<SideTabKey>("predict");
   const [wicketAlertsEnabled, setWicketAlertsEnabled] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    const loadMatches = () => {
+      api
+        .listMatches()
+        .then((res) => {
+          if (mounted) setMatchesList(res.matches);
+        })
+        .catch(() => undefined);
+    };
+    loadMatches();
+    const timer = window.setInterval(loadMatches, 4000);
+    return () => {
+      mounted = false;
+      clearInterval(timer);
+    };
+  }, []);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -73,7 +96,7 @@ export default function App() {
     [wicketAlertsEnabled, showToast]
   );
 
-  const stream = useMatchStream(MATCH_ID, handleWicket);
+  const stream = useMatchStream(activeMatchId, handleWicket);
 
   useEffect(() => {
     if ("Notification" in window && Notification.permission === "granted") {
@@ -128,7 +151,7 @@ export default function App() {
     if (key === "predict") {
       return (
         <PredictionsPanel
-          matchId={MATCH_ID}
+          matchId={activeMatchId}
           scorecard={stream.scorecard}
           user={user}
           lastScoredBanner={stream.lastScoredBanner}
@@ -139,7 +162,7 @@ export default function App() {
     if (key === "chat") {
       return (
         <ChatPanel
-          matchId={MATCH_ID}
+          matchId={activeMatchId}
           messages={stream.chatMessages}
           user={user}
           onRequestAuth={() => setAuthOpen(true)}
@@ -147,7 +170,7 @@ export default function App() {
       );
     }
     if (key === "ask") {
-      return <AskPanel matchId={MATCH_ID} />;
+      return <AskPanel matchId={activeMatchId} />;
     }
     return <LeaderboardPanel leaderboard={stream.leaderboard} user={user} />;
   };
@@ -241,6 +264,18 @@ export default function App() {
 
       {/* Main Content */}
       <main className="mx-auto max-w-6xl px-3 pt-4 sm:px-5">
+        {/* Men's & Women's International Match Switcher */}
+        <MatchSelector
+          matches={matchesList}
+          activeMatchId={activeMatchId}
+          filter={categoryFilter}
+          onFilterChange={setCategoryFilter}
+          onSelectMatch={(id) => {
+            setActiveMatchId(id);
+            setMobileTab("live");
+          }}
+        />
+
         {/* Offline cached banner */}
         {stream.isOfflineCache && (
           <div className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
@@ -303,7 +338,9 @@ export default function App() {
                 inningsSummaries={stream.inningsSummaries}
               />
 
-              {user?.role === "admin" && <AdminControls matchId={MATCH_ID} />}
+              <MatchConditionsCard match={stream.match} scorecard={stream.scorecard} />
+
+              {user?.role === "admin" && <AdminControls matchId={activeMatchId} />}
 
               <ScorecardTables scorecard={stream.scorecard} />
 

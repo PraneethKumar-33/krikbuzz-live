@@ -1,6 +1,11 @@
 import crypto from "node:crypto";
 import { config } from "../config.js";
-import { DEMO_MATCH_META } from "../engine/teams.js";
+import {
+  ALL_TEAMS,
+  INTERNATIONAL_FIXTURES,
+  VENUES,
+  generateMatchContext
+} from "../engine/teams.js";
 import { hashPassword } from "../utils/auth.js";
 import { PostgresRepository } from "./postgres.js";
 import { SqliteRepository } from "./sqlite.js";
@@ -19,23 +24,31 @@ export async function createRepository(): Promise<MatchRepository> {
 }
 
 async function seedDefaults(repo: MatchRepository): Promise<void> {
-  // Always ensure demo match exists
-  const existingDemo = await repo.getMatch(DEMO_MATCH_META.id);
-  if (!existingDemo) {
+  // Seed all real international Men's & Women's fixtures (including always-live `demo`)
+  for (const fixture of INTERNATIONAL_FIXTURES) {
+    const teamA = ALL_TEAMS[fixture.teamACode];
+    const teamB = ALL_TEAMS[fixture.teamBCode];
+    const venue = VENUES[fixture.venueKey];
+    const existing = await repo.getMatch(fixture.id);
+    const context = existing?.context ?? generateMatchContext(fixture);
+
     await repo.upsertMatch({
-      ...DEMO_MATCH_META,
+      id: fixture.id,
+      title: fixture.title,
+      shortTitle: fixture.shortTitle,
+      venue: `${venue.name}, ${venue.city}`,
+      teamA: teamA.name,
+      teamAShort: teamA.shortName,
+      teamB: teamB.name,
+      teamBShort: teamB.shortName,
+      category: fixture.category,
       oversPerInnings: config.oversPerInnings,
-      status: "live",
-      loopNumber: 1,
-      currentInnings: 1,
-      lastSeq: 0,
-      inningsSummaries: [],
-      updatedAt: new Date().toISOString()
-    });
-  } else if (existingDemo.oversPerInnings !== config.oversPerInnings) {
-    await repo.upsertMatch({
-      ...existingDemo,
-      oversPerInnings: config.oversPerInnings,
+      status: existing?.status ?? "live",
+      loopNumber: existing?.loopNumber ?? 1,
+      currentInnings: existing?.currentInnings ?? 1,
+      lastSeq: existing?.lastSeq ?? 0,
+      inningsSummaries: existing?.inningsSummaries ?? [],
+      context,
       updatedAt: new Date().toISOString()
     });
   }

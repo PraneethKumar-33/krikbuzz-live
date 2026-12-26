@@ -39,6 +39,12 @@ function mapMatch(row: Record<string, unknown>): MatchRecord {
   } catch {
     summaries = [];
   }
+  let context: MatchRecord["context"] = null;
+  try {
+    context = row.context_json ? (JSON.parse(String(row.context_json)) as MatchRecord["context"]) : null;
+  } catch {
+    context = null;
+  }
   return {
     id: String(row.id),
     title: String(row.title),
@@ -48,12 +54,14 @@ function mapMatch(row: Record<string, unknown>): MatchRecord {
     teamAShort: String(row.team_a_short),
     teamB: String(row.team_b),
     teamBShort: String(row.team_b_short),
+    category: (row.category === "women" ? "women" : "men"),
     oversPerInnings: Number(row.overs_per_innings),
     status: row.status as MatchRecord["status"],
     loopNumber: Number(row.loop_number),
     currentInnings: Number(row.current_innings),
     lastSeq: Number(row.last_seq),
     inningsSummaries: summaries,
+    context,
     updatedAt: String(row.updated_at)
   };
 }
@@ -144,12 +152,14 @@ export class SqliteRepository implements MatchRepository {
         team_a_short TEXT NOT NULL,
         team_b TEXT NOT NULL,
         team_b_short TEXT NOT NULL,
+        category TEXT NOT NULL DEFAULT 'men',
         overs_per_innings INTEGER NOT NULL,
         status TEXT NOT NULL,
         loop_number INTEGER NOT NULL DEFAULT 1,
         current_innings INTEGER NOT NULL DEFAULT 1,
         last_seq INTEGER NOT NULL DEFAULT 0,
         innings_summaries_json TEXT NOT NULL DEFAULT '[]',
+        context_json TEXT,
         updated_at TEXT NOT NULL
       );
 
@@ -217,6 +227,18 @@ export class SqliteRepository implements MatchRepository {
 
       CREATE INDEX IF NOT EXISTS idx_chat_match_time ON chat_messages(match_id, created_at DESC);
     `);
+
+    // Safe forward migrations for existing local SQLite files
+    try {
+      this.db.exec("ALTER TABLE matches ADD COLUMN category TEXT NOT NULL DEFAULT 'men';");
+    } catch {
+      // column already exists
+    }
+    try {
+      this.db.exec("ALTER TABLE matches ADD COLUMN context_json TEXT;");
+    } catch {
+      // column already exists
+    }
   }
 
   async close(): Promise<void> {
@@ -288,14 +310,20 @@ export class SqliteRepository implements MatchRepository {
     this.db
       .prepare(
         `INSERT INTO matches (
-          id, title, short_title, venue, team_a, team_a_short, team_b, team_b_short,
-          overs_per_innings, status, loop_number, current_innings, last_seq, innings_summaries_json, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          id, title, short_title, venue, team_a, team_a_short, team_b, team_b_short, category,
+          overs_per_innings, status, loop_number, current_innings, last_seq, innings_summaries_json, context_json, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET
           title = excluded.title,
           short_title = excluded.short_title,
           venue = excluded.venue,
+          team_a = excluded.team_a,
+          team_a_short = excluded.team_a_short,
+          team_b = excluded.team_b,
+          team_b_short = excluded.team_b_short,
+          category = excluded.category,
           overs_per_innings = excluded.overs_per_innings,
+          context_json = COALESCE(excluded.context_json, matches.context_json),
           updated_at = excluded.updated_at`
       )
       .run(
@@ -307,19 +335,21 @@ export class SqliteRepository implements MatchRepository {
         match.teamAShort,
         match.teamB,
         match.teamBShort,
+        match.category,
         match.oversPerInnings,
         match.status,
         match.loopNumber,
         match.currentInnings,
         match.lastSeq,
         JSON.stringify(match.inningsSummaries),
+        match.context ? JSON.stringify(match.context) : null,
         match.updatedAt
       );
   }
 
   async updateMatchState(
     id: string,
-    patch: Partial<Pick<MatchRecord, "status" | "loopNumber" | "currentInnings" | "lastSeq" | "inningsSummaries">>
+    patch: Partial<Pick<MatchRecord, "status" | "loopNumber" | "currentInnings" | "lastSeq" | "inningsSummaries" | "context">>
   ): Promise<MatchRecord> {
     const current = await this.getMatch(id);
     if (!current) throw new Error(`Match not found: ${id}`);
@@ -330,12 +360,13 @@ export class SqliteRepository implements MatchRepository {
       currentInnings: patch.currentInnings ?? current.currentInnings,
       lastSeq: patch.lastSeq ?? current.lastSeq,
       inningsSummaries: patch.inningsSummaries ?? current.inningsSummaries,
+      context: patch.context !== undefined ? patch.context : current.context,
       updatedAt: new Date().toISOString()
     };
     this.db
       .prepare(
         `UPDATE matches
-         SET status = ?, loop_number = ?, current_innings = ?, last_seq = ?, innings_summaries_json = ?, updated_at = ?
+         SET status = ?, loop_number = ?, current_innings = ?, last_seq = ?, innings_summaries_json = ?, context_json = ?, updated_at = ?
          WHERE id = ?`
       )
       .run(
@@ -344,6 +375,7 @@ export class SqliteRepository implements MatchRepository {
         next.currentInnings,
         next.lastSeq,
         JSON.stringify(next.inningsSummaries),
+        next.context ? JSON.stringify(next.context) : null,
         next.updatedAt,
         id
       );

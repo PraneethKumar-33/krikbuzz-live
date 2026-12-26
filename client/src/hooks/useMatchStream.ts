@@ -146,6 +146,14 @@ export function useMatchStream(matchId: string, onWicket?: (ball: Ball) => void)
   }, [matchId]);
 
   useEffect(() => {
+    // Reset per-match state cleanly when switching between Men's & Women's matches
+    lastSeqRef.current = 0;
+    setLastSeq(0);
+    setLoading(true);
+    setError(null);
+    setLastWicketAlert(null);
+    setLastScoredBanner(null);
+
     let active = true;
     let ws: WebSocket | null = null;
     let reconnectTimer: number | null = null;

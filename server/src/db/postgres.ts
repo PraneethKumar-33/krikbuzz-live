@@ -43,6 +43,14 @@ function mapMatch(row: Record<string, unknown>): MatchRecord {
   } else if (Array.isArray(row.innings_summaries_json)) {
     summaries = row.innings_summaries_json as InningsSummary[];
   }
+  let context: MatchRecord["context"] = null;
+  if (typeof row.context_json === "string" && row.context_json) {
+    try {
+      context = JSON.parse(row.context_json) as MatchRecord["context"];
+    } catch {
+      context = null;
+    }
+  }
   return {
     id: String(row.id),
     title: String(row.title),
@@ -52,12 +60,14 @@ function mapMatch(row: Record<string, unknown>): MatchRecord {
     teamAShort: String(row.team_a_short),
     teamB: String(row.team_b),
     teamBShort: String(row.team_b_short),
+    category: row.category === "women" ? "women" : "men",
     oversPerInnings: Number(row.overs_per_innings),
     status: row.status as MatchRecord["status"],
     loopNumber: Number(row.loop_number),
     currentInnings: Number(row.current_innings),
     lastSeq: Number(row.last_seq),
     inningsSummaries: summaries,
+    context,
     updatedAt: new Date(String(row.updated_at)).toISOString()
   };
 }
@@ -149,12 +159,14 @@ export class PostgresRepository implements MatchRepository {
         team_a_short TEXT NOT NULL,
         team_b TEXT NOT NULL,
         team_b_short TEXT NOT NULL,
+        category TEXT NOT NULL DEFAULT 'men',
         overs_per_innings INTEGER NOT NULL,
         status TEXT NOT NULL,
         loop_number INTEGER NOT NULL DEFAULT 1,
         current_innings INTEGER NOT NULL DEFAULT 1,
         last_seq INTEGER NOT NULL DEFAULT 0,
         innings_summaries_json TEXT NOT NULL DEFAULT '[]',
+        context_json TEXT,
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
 
@@ -221,6 +233,8 @@ export class PostgresRepository implements MatchRepository {
       );
 
       CREATE INDEX IF NOT EXISTS idx_chat_match_time ON chat_messages(match_id, created_at DESC);
+      ALTER TABLE matches ADD COLUMN IF NOT EXISTS category TEXT NOT NULL DEFAULT 'men';
+      ALTER TABLE matches ADD COLUMN IF NOT EXISTS context_json TEXT;
     `);
   }
 
@@ -283,14 +297,20 @@ export class PostgresRepository implements MatchRepository {
   async upsertMatch(match: MatchRecord): Promise<void> {
     await this.pool.query(
       `INSERT INTO matches (
-        id, title, short_title, venue, team_a, team_a_short, team_b, team_b_short,
-        overs_per_innings, status, loop_number, current_innings, last_seq, innings_summaries_json, updated_at
-      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
+        id, title, short_title, venue, team_a, team_a_short, team_b, team_b_short, category,
+        overs_per_innings, status, loop_number, current_innings, last_seq, innings_summaries_json, context_json, updated_at
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
       ON CONFLICT(id) DO UPDATE SET
         title = EXCLUDED.title,
         short_title = EXCLUDED.short_title,
         venue = EXCLUDED.venue,
+        team_a = EXCLUDED.team_a,
+        team_a_short = EXCLUDED.team_a_short,
+        team_b = EXCLUDED.team_b,
+        team_b_short = EXCLUDED.team_b_short,
+        category = EXCLUDED.category,
         overs_per_innings = EXCLUDED.overs_per_innings,
+        context_json = COALESCE(EXCLUDED.context_json, matches.context_json),
         updated_at = EXCLUDED.updated_at`,
       [
         match.id,
@@ -301,12 +321,14 @@ export class PostgresRepository implements MatchRepository {
         match.teamAShort,
         match.teamB,
         match.teamBShort,
+        match.category,
         match.oversPerInnings,
         match.status,
         match.loopNumber,
         match.currentInnings,
         match.lastSeq,
         JSON.stringify(match.inningsSummaries),
+        match.context ? JSON.stringify(match.context) : null,
         match.updatedAt
       ]
     );
@@ -314,7 +336,7 @@ export class PostgresRepository implements MatchRepository {
 
   async updateMatchState(
     id: string,
-    patch: Partial<Pick<MatchRecord, "status" | "loopNumber" | "currentInnings" | "lastSeq" | "inningsSummaries">>
+    patch: Partial<Pick<MatchRecord, "status" | "loopNumber" | "currentInnings" | "lastSeq" | "inningsSummaries" | "context">>
   ): Promise<MatchRecord> {
     const current = await this.getMatch(id);
     if (!current) throw new Error(`Match not found: ${id}`);
@@ -325,18 +347,20 @@ export class PostgresRepository implements MatchRepository {
       currentInnings: patch.currentInnings ?? current.currentInnings,
       lastSeq: patch.lastSeq ?? current.lastSeq,
       inningsSummaries: patch.inningsSummaries ?? current.inningsSummaries,
+      context: patch.context !== undefined ? patch.context : current.context,
       updatedAt: new Date().toISOString()
     };
     await this.pool.query(
       `UPDATE matches
-       SET status=$1, loop_number=$2, current_innings=$3, last_seq=$4, innings_summaries_json=$5, updated_at=$6
-       WHERE id=$7`,
+       SET status=$1, loop_number=$2, current_innings=$3, last_seq=$4, innings_summaries_json=$5, context_json=$6, updated_at=$7
+       WHERE id=$8`,
       [
         next.status,
         next.loopNumber,
         next.currentInnings,
         next.lastSeq,
         JSON.stringify(next.inningsSummaries),
+        next.context ? JSON.stringify(next.context) : null,
         next.updatedAt,
         id
       ]

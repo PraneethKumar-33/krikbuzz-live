@@ -9,7 +9,8 @@ A mobile-first, real-time cricket match centre featuring sub-second WebSocket fa
 ## Live Demo & Test Logins
 
 - **Live URL:** *(Add your deployed Render/Railway HTTPS URL here after deploying)*
-- **Always-Live Match ID:** `demo` (`Mumbai Mavericks` vs `Bengaluru Challengers`, 6 overs/innings, 1 ball every 2.5s, looping forever with strictly increasing `seq`)
+- **Always-Live Match ID:** `demo` (**India vs Australia**, Men's T20I, Wankhede Stadium, 6 overs/innings, 1 ball every 2.5s, looping forever with strictly increasing `seq`)
+- **Additional Live International Fixtures (Men & Women):** `ind-w-aus-w` (India Women vs Australia Women), `eng-sa` (England vs South Africa), `eng-w-nz-w` (England Women vs New Zealand Women) — each with real 11-player squads, coin toss, post-toss Playing XI declaration, stadium capacity & live attendance, simulated weather/pitch conditions, and real-time win probability bar.
 
 | Role | Email | Password | Notes |
 | :--- | :--- | :--- | :--- |

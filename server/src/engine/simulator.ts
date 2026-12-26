@@ -17,6 +17,11 @@ import {
   formatOvers,
   isLegalDelivery
 } from "./scorecardEngine.js";
+import {
+  INTERNATIONAL_FIXTURES,
+  generateMatchContext,
+  getFixtureById
+} from "./teams.js";
 
 const WICKET_TYPES = ["caught", "bowled", "lbw", "caught_and_bowled", "stumped", "run_out"] as const;
 
@@ -130,8 +135,8 @@ export interface SimulateBallResult {
 }
 
 export class BallSimulator {
-  private timer: NodeJS.Timeout | null = null;
-  private transitionTimer: NodeJS.Timeout | null = null;
+  private timers = new Map<string, NodeJS.Timeout>();
+  private transitionTimers = new Map<string, NodeJS.Timeout>();
   private locks = new Map<string, Promise<unknown>>();
   private stopped = false;
 
@@ -151,49 +156,63 @@ export class BallSimulator {
   }
 
   startDemoLoop(): void {
-    if (!config.enableSimulator || this.timer) return;
+    if (!config.enableSimulator || this.timers.size > 0) return;
     this.stopped = false;
     console.log(
-      `[simulator] Starting always-live demo match loop (interval=${config.ballIntervalMs}ms, overs=${config.oversPerInnings})`
+      `[simulator] Starting ${INTERNATIONAL_FIXTURES.length} live international fixtures (demo=${config.ballIntervalMs}ms, overs=${config.oversPerInnings})`
     );
-    this.timer = setInterval(() => {
-      if (this.stopped) return;
-      void this.tickDemo().catch((err) => {
-        console.error("[simulator] tick error:", (err as Error).message);
-      });
-    }, config.ballIntervalMs);
+    INTERNATIONAL_FIXTURES.forEach((fixture, idx) => {
+      const intervalMs = fixture.id === "demo" ? config.ballIntervalMs : Math.max(3800, config.ballIntervalMs + 1500);
+      // Stagger secondary matches slightly so ticks spread evenly across event loop
+      const kickOff = setTimeout(() => {
+        if (this.stopped) return;
+        const handle = setInterval(() => {
+          if (this.stopped) return;
+          void this.tickMatch(fixture.id).catch((err) => {
+            console.error(`[simulator:${fixture.id}] tick error:`, (err as Error).message);
+          });
+        }, intervalMs);
+        this.timers.set(fixture.id, handle);
+      }, idx * 700);
+      this.transitionTimers.set(`init-${fixture.id}`, kickOff);
+    });
   }
 
   stop(): void {
     this.stopped = true;
-    if (this.timer) {
-      clearInterval(this.timer);
-      this.timer = null;
+    for (const handle of this.timers.values()) {
+      clearInterval(handle);
     }
-    if (this.transitionTimer) {
-      clearTimeout(this.transitionTimer);
-      this.transitionTimer = null;
+    this.timers.clear();
+    for (const handle of this.transitionTimers.values()) {
+      clearTimeout(handle);
     }
+    this.transitionTimers.clear();
   }
 
-  private async tickDemo(): Promise<void> {
-    const match = await this.repo.getMatch("demo");
+  private async tickMatch(matchId: string): Promise<void> {
+    const match = await this.repo.getMatch(matchId);
     if (!match) return;
-    // During innings_break or completed, wait for the scheduled transition timer
+    // Wait during toss, team_declaration, innings_break, or completed showcase
     if (match.status !== "live") return;
-    await this.simulateOneBall("demo");
+    await this.simulateOneBall(matchId);
   }
 
-  private scheduleTransition(matchId: string, delayMs: number, action: "start_innings_2" | "reset_loop"): void {
+  private scheduleTransition(
+    matchId: string,
+    delayMs: number,
+    action: "start_innings_2" | "reset_to_toss" | "show_declaration" | "go_live"
+  ): void {
     if (this.stopped) return;
-    if (this.transitionTimer) {
-      clearTimeout(this.transitionTimer);
-    }
-    this.transitionTimer = setTimeout(() => {
+    const prev = this.transitionTimers.get(matchId);
+    if (prev) clearTimeout(prev);
+
+    const timer = setTimeout(() => {
       if (this.stopped) return;
       void this.withLock(matchId, async () => {
         const match = await this.repo.getMatch(matchId);
         if (!match) return;
+
         if (action === "start_innings_2" && match.status === "innings_break") {
           const updated = await this.repo.updateMatchState(matchId, {
             status: "live",
@@ -206,25 +225,57 @@ export class BallSimulator {
             currentInnings: updated.currentInnings,
             loopNumber: updated.loopNumber
           });
-        } else if (action === "reset_loop" && match.status === "completed") {
+        } else if (action === "reset_to_toss" && match.status === "completed") {
           const nextLoop = match.loopNumber + 1;
+          const fixture = getFixtureById(matchId);
+          const freshContext = generateMatchContext(fixture);
           const updated = await this.repo.updateMatchState(matchId, {
-            status: "live",
+            status: "toss",
             loopNumber: nextLoop,
             currentInnings: 1,
-            inningsSummaries: []
+            inningsSummaries: [],
+            context: freshContext
           });
-          // Prune loops older than the previous one so disk stays bounded forever
           await this.repo.pruneOldLoops(matchId, Math.max(1, nextLoop - 1));
           await this.wsHub.broadcast(matchId, {
             type: "match_reset",
             matchId,
+            status: "toss",
             loopNumber: updated.loopNumber,
-            lastSeq: updated.lastSeq
+            lastSeq: updated.lastSeq,
+            context: freshContext
+          });
+          this.scheduleTransition(matchId, 4500, "show_declaration");
+        } else if (action === "show_declaration" && match.status === "toss") {
+          const updated = await this.repo.updateMatchState(matchId, {
+            status: "team_declaration"
+          });
+          await this.wsHub.broadcast(matchId, {
+            type: "match_status",
+            matchId,
+            status: updated.status,
+            currentInnings: 1,
+            loopNumber: updated.loopNumber,
+            context: updated.context
+          });
+          this.scheduleTransition(matchId, 5500, "go_live");
+        } else if (action === "go_live" && match.status === "team_declaration") {
+          const updated = await this.repo.updateMatchState(matchId, {
+            status: "live",
+            currentInnings: 1
+          });
+          await this.wsHub.broadcast(matchId, {
+            type: "match_status",
+            matchId,
+            status: updated.status,
+            currentInnings: 1,
+            loopNumber: updated.loopNumber
           });
         }
-      }).catch((err) => console.error("[simulator] transition error:", (err as Error).message));
+      }).catch((err) => console.error(`[simulator:${matchId}] transition error:`, (err as Error).message));
     }, delayMs);
+
+    this.transitionTimers.set(matchId, timer);
   }
 
   private async settleOverPredictions(
@@ -271,26 +322,41 @@ export class BallSimulator {
         throw new Error(`Match '${matchId}' not found.`);
       }
 
-      // If admin triggers /simulate during break or completed, advance immediately!
-      if (match.status === "innings_break") {
+      // If admin triggers /simulate during pre-match/break/completed, advance immediately!
+      if (match.status === "toss" || match.status === "team_declaration") {
+        const pending = this.transitionTimers.get(matchId);
+        if (pending) clearTimeout(pending);
+        match = await this.repo.updateMatchState(matchId, {
+          status: "live",
+          currentInnings: 1
+        });
+      } else if (match.status === "innings_break") {
+        const pending = this.transitionTimers.get(matchId);
+        if (pending) clearTimeout(pending);
         match = await this.repo.updateMatchState(matchId, {
           status: "live",
           currentInnings: 2
         });
       } else if (match.status === "completed") {
+        const pending = this.transitionTimers.get(matchId);
+        if (pending) clearTimeout(pending);
         const nextLoop = match.loopNumber + 1;
+        const freshContext = generateMatchContext(getFixtureById(matchId));
         match = await this.repo.updateMatchState(matchId, {
           status: "live",
           loopNumber: nextLoop,
           currentInnings: 1,
-          inningsSummaries: []
+          inningsSummaries: [],
+          context: freshContext
         });
         await this.repo.pruneOldLoops(matchId, Math.max(1, nextLoop - 1));
         await this.wsHub.broadcast(matchId, {
           type: "match_reset",
           matchId,
+          status: "live",
           loopNumber: match.loopNumber,
-          lastSeq: match.lastSeq
+          lastSeq: match.lastSeq,
+          context: freshContext
         });
       }
 
@@ -424,7 +490,7 @@ export class BallSimulator {
             resultText: postScorecard.resultText,
             loopNumber: match.loopNumber
           });
-          this.scheduleTransition(matchId, config.matchResetMs, "reset_loop");
+          this.scheduleTransition(matchId, config.matchResetMs, "reset_to_toss");
         }
 
         // G2: Async AI innings summary with 3 highlights

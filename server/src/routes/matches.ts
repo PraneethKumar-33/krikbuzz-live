@@ -76,6 +76,8 @@ export function createMatchesRouter(
             bowlingTeam: scorecard.activeInnings.bowlingTeam,
             target: scorecard.target,
             resultText: scorecard.resultText,
+            winProbability: scorecard.winProbability,
+            attendance: scorecard.attendance,
             lastSeq: m.lastSeq
           }
         };
