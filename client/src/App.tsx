@@ -249,7 +249,11 @@ export default function App() {
               }}
               className="flex items-center gap-2.5 text-left"
             >
-              <img src="/icon.svg" alt="" className="h-7 w-7 rounded-lg" />
+              <img
+                src="/icon.svg?v=2"
+                alt="Krikbuzz Live helicopter shot emblem"
+                className="h-9 w-9 rounded-xl shadow-md shadow-emerald-500/20 ring-1 ring-emerald-500/30"
+              />
               <div className="leading-none">
                 <div className="text-sm font-extrabold tracking-tight text-white">
                   Krikbuzz <span className="text-emerald-400">Live</span>
