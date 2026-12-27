@@ -258,7 +258,16 @@ export function createMatchesRouter(
       return;
     }
 
-    chatLimiter.record(chatKey);
+    // Re-check atomically after async moderation so parallel bursts can never bypass 5 / 10s
+    const postRl = chatLimiter.check(chatKey);
+    if (!postRl.allowed) {
+      res.setHeader("Retry-After", String(postRl.retryAfterSeconds));
+      res.status(429).json({
+        error: `Rate limit exceeded: max 5 messages per 10 seconds. Try again in ${postRl.retryAfterSeconds}s.`,
+        retryAfterSeconds: postRl.retryAfterSeconds
+      });
+      return;
+    }
 
     const message = await repo.insertChatMessage({
       id: `msg-${crypto.randomBytes(6).toString("hex")}`,
