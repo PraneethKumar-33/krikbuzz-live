@@ -58,36 +58,52 @@ export function TablesAndRankingsView({ initialSection = "tables", onSelectPlaye
 
   return (
     <section aria-label="Points tables and international player rankings" className="space-y-4">
-      {/* Top toggle */}
+      {/* Clean single header on desktop (top navbar already switches Tables / Rankings) */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-xl bg-[#18202A] p-1 ring-1 ring-white/10">
+        <div>
+          <h1 className="flex items-center gap-2 text-lg font-extrabold text-white">
+            {section === "tables" ? (
+              <>
+                <Table2 className="h-5 w-5 text-[#0057FF]" />
+                Points Tables
+              </>
+            ) : (
+              <>
+                <Trophy className="h-5 w-5 text-[#EDD500]" />
+                ICC Player Rankings
+              </>
+            )}
+          </h1>
+          <p className="mt-0.5 text-xs text-slate-400">
+            {section === "tables"
+              ? "WTC, IPL, BBL, SA20 & WPL championship standings."
+              : "Men's & Women's rankings across Test, ODI & T20I formats."}
+          </p>
+        </div>
+
+        {/* Mobile-only compact switcher since desktop top nav already has Tables & Rankings */}
+        <div className="inline-flex rounded-xl bg-[#18202A] p-1 ring-1 ring-white/10 lg:hidden">
           <button
             type="button"
             onClick={() => setSection("tables")}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold transition ${
-              section === "tables"
-                ? "bg-[#0057FF] text-white"
-                : "text-slate-400 hover:text-white"
+            className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+              section === "tables" ? "bg-[#0057FF] text-white" : "text-slate-400"
             }`}
           >
-            <Table2 className="h-3.5 w-3.5" />
-            Points Tables
+            Tables
           </button>
           <button
             type="button"
             onClick={() => setSection("rankings")}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold transition ${
-              section === "rankings"
-                ? "bg-[#0057FF] text-white"
-                : "text-slate-400 hover:text-white"
+            className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+              section === "rankings" ? "bg-[#0057FF] text-white" : "text-slate-400"
             }`}
           >
-            <Trophy className="h-3.5 w-3.5" />
-            ICC Player Rankings
+            Rankings
           </button>
         </div>
 
-        <span className="rounded-lg bg-slate-900 px-2.5 py-1 text-[11px] text-slate-400 ring-1 ring-slate-800">
+        <span className="hidden rounded-lg bg-[#18202A] px-2.5 py-1 text-[11px] text-slate-400 ring-1 ring-white/10 sm:inline-block">
           All Formats · Demo Snapshot
         </span>
       </div>

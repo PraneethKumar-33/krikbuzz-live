@@ -214,3 +214,182 @@
     animation: none !important;
   }
 }
+
+/* ================= LIGHT THEME (Daylight Match View) ================= */
+html.light {
+  --kb-bg: #f1f5f9;
+  --kb-surface: #ffffff;
+  --kb-border: rgba(15, 23, 42, 0.12);
+  background-color: #f1f5f9;
+  color-scheme: light;
+}
+
+html.light body {
+  background-color: #f1f5f9;
+  background-image:
+    radial-gradient(ellipse 85% 50% at 50% -20%, rgba(0, 162, 96, 0.08), transparent),
+    radial-gradient(ellipse 65% 40% at 95% 5%, rgba(0, 87, 255, 0.06), transparent);
+  color: #0f172a;
+}
+
+html.light header,
+html.light nav[aria-label="Primary navigation"] {
+  background-color: rgba(255, 255, 255, 0.94) !important;
+  border-color: rgba(15, 23, 42, 0.1) !important;
+}
+
+html.light .crex-card,
+html.light .theme-popover {
+  background-color: #ffffff !important;
+  border-color: rgba(15, 23, 42, 0.1) !important;
+  box-shadow: 0 8px 24px -10px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.8) !important;
+}
+
+html.light .bg-\[\#0F141A\],
+html.light .bg-\[\#0F141A\]\/95,
+html.light .bg-\[\#0F141A\]\/70,
+html.light .bg-slate-950,
+html.light .bg-slate-950\/65,
+html.light .bg-slate-950\/60,
+html.light .bg-slate-950\/50,
+html.light .bg-slate-950\/40,
+html.light .bg-slate-900,
+html.light .bg-slate-900\/75,
+html.light .bg-slate-900\/70,
+html.light .bg-stadium-950,
+html.light .bg-stadium-900,
+html.light .bg-stadium-850\/70,
+html.light .bg-stadium-850\/60,
+html.light .bg-stadium-850\/80 {
+  background-color: #f8fafc !important;
+}
+
+html.light .bg-\[\#18202A\],
+html.light .bg-\[\#18202A\]\/90,
+html.light .bg-\[\#18202A\]\/95,
+html.light .bg-stadium-900\/90 {
+  background-color: #ffffff !important;
+}
+
+html.light .bg-\[\#0F141A\]\/95,
+html.light .bg-slate-900\/80,
+html.light .bg-slate-900\/90,
+html.light .bg-slate-900\/95 {
+  background-color: #f8fafc !important;
+}
+
+html.light .text-sky-200,
+html.light .text-sky-300 {
+  color: #0369a1 !important;
+}
+
+html.light .text-emerald-200,
+html.light .text-emerald-300 {
+  color: #047857 !important;
+}
+
+html.light .text-amber-200,
+html.light .text-amber-300 {
+  color: #b45309 !important;
+}
+
+html.light .bg-\[\#243040\],
+html.light .bg-slate-800,
+html.light .bg-slate-800\/80,
+html.light .bg-slate-800\/90 {
+  background-color: #e2e8f0 !important;
+}
+
+html.light .text-white {
+  color: #0f172a !important;
+}
+
+html.light .text-slate-100,
+html.light .text-slate-200 {
+  color: #1e293b !important;
+}
+
+html.light .text-slate-300 {
+  color: #334155 !important;
+}
+
+html.light .text-slate-400 {
+  color: #475569 !important;
+}
+
+html.light .text-slate-500 {
+  color: #64748b !important;
+}
+
+html.light .border-white\/\[0\.08\],
+html.light .border-white\/\[0\.06\],
+html.light .border-white\/10,
+html.light .border-slate-800,
+html.light .border-slate-800\/90,
+html.light .border-slate-800\/80,
+html.light .border-slate-700 {
+  border-color: rgba(15, 23, 42, 0.12) !important;
+}
+
+html.light .ring-white\/10,
+html.light .ring-white\/\[0\.06\],
+html.light .ring-slate-800,
+html.light .ring-slate-800\/80,
+html.light .ring-slate-700 {
+  --tw-ring-color: rgba(15, 23, 42, 0.12) !important;
+}
+
+/* Preserve crisp white/dark text on solid colored accent pills in light mode */
+html.light .bg-\[\#0057FF\],
+html.light .bg-\[\#00A260\],
+html.light .bg-\[\#FF3B30\],
+html.light .bg-emerald-500,
+html.light .bg-red-500,
+html.light .bg-purple-500 {
+  color: #ffffff !important;
+}
+
+html.light .bg-\[\#0057FF\] *,
+html.light .bg-\[\#00A260\] *,
+html.light .bg-\[\#FF3B30\] * {
+  color: #ffffff !important;
+}
+
+html.light .bg-\[\#B6FF2E\],
+html.light .bg-\[\#EDD500\] {
+  color: #0f141a !important;
+}
+
+html.light .text-\[\#EDD500\],
+html.light .text-\[\#EDD500\]\/90 {
+  color: #a16207 !important;
+}
+
+html.light .text-\[\#B6FF2E\] {
+  color: #15803d !important;
+}
+
+html.light input {
+  color: #0f172a !important;
+}
+
+html.light .bg-amber-400 {
+  color: #0f172a !important;
+}
+
+html.light .bg-sky-500 {
+  color: #0f172a !important;
+}
+
+html.light .divide-slate-800\/60 > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgba(15, 23, 42, 0.08) !important;
+}
+
+html.light .min-h-dvh {
+  background-color: #f1f5f9 !important;
+}
+
+/* Keep modals dark backdrop crisp in light mode */
+html.light [role="dialog"] > div {
+  background-color: #ffffff !important;
+}

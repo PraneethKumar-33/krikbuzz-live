@@ -30,7 +30,9 @@ import { PredictionsPanel } from "./components/PredictionsPanel";
 import { ScoreboardCard } from "./components/ScoreboardCard";
 import { ScorecardTables } from "./components/ScorecardTables";
 import { TablesAndRankingsView } from "./components/TablesAndRankingsView";
+import { ThemeMenu } from "./components/ThemeMenu";
 import { useMatchStream } from "./hooks/useMatchStream";
+import { useTheme } from "./hooks/useTheme";
 import { api, clearAuth, getStoredUser } from "./lib/api";
 import type { Ball, MatchListItem, User } from "./types";
 
@@ -42,6 +44,7 @@ const DEFAULT_MATCH_ID = "demo";
 
 export default function App() {
   const [user, setUser] = useState<User | null>(() => getStoredUser());
+  const theme = useTheme();
   const [authOpen, setAuthOpen] = useState(false);
   const [mainView, setMainView] = useState<MainViewKey>("live");
   const [activeMatchId, setActiveMatchId] = useState(DEFAULT_MATCH_ID);
@@ -297,6 +300,8 @@ export default function App() {
             >
               {wicketAlertsEnabled ? <Bell className="h-4 w-4" /> : <BellOff className="h-4 w-4" />}
             </button>
+
+            <ThemeMenu mode={theme.mode} resolved={theme.resolved} onChange={theme.setMode} />
 
             {user ? (
               <div className="flex items-center gap-1.5">
