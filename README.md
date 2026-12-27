@@ -8,14 +8,15 @@ A mobile-first, real-time cricket match centre featuring sub-second WebSocket fa
 
 ## Live Demo & Test Logins
 
-- **Live URL:** *(Add your deployed Render/Railway HTTPS URL here after deploying)*
+- **Live URL:** https://krikbuzz-live-e21v.onrender.com
 - **Always-Live Match ID:** `demo` (**India vs Australia**, Men's T20I, Wankhede Stadium, 6 overs/innings, 1 ball every 2.5s, looping forever with strictly increasing `seq`)
-- **Additional Live International Fixtures (Men & Women):** `ind-w-aus-w` (India Women vs Australia Women), `eng-sa` (England vs South Africa), `eng-w-nz-w` (England Women vs New Zealand Women) — each with real 11-player squads, coin toss, post-toss Playing XI declaration, stadium capacity & live attendance, simulated weather/pitch conditions, and real-time win probability bar.
+- **Additional Live Fixtures (9 total across Men, Women & T20 Leagues):** `ind-w-aus-w`, `ind-eng-odi`, `ind-aus-test`, `eng-w-sa-w-odi`, `ipl-mi-csk`, `ipl-rcb-kkr`, `bbl-six-sco`, `sa20-mic-sec` — each with real 11-player squads, coin toss, post-toss Playing XI declaration, stadium capacity & live attendance, simulated weather/pitch conditions, and real-time win probability bar.
+- **Full CREX Match Centre UI:** `Home`, `Series`, `Teams`, `Fixtures`, `Stats Corner` (stadium podium & filters), `Rankings` (Men's & Women's Test/ODI/T20I), `News` (editorial feed), plus `More ▾` (`Points Tables` with season-by-season verified WTC/IPL/BBL/SA20/WPL tables & champions, `Results Archive`, and `Dark / Light / System` theme switcher).
 
 | Role | Email | Password | Notes |
 | :--- | :--- | :--- | :--- |
-| **Fan** | `fan@krikbuzz.live` | `Fan@Krikbuzz2026` | Predict overs, chat, ask AI, view leaderboard |
-| **Admin** | `admin@krikbuzz.live` | `Admin@Krikbuzz2026` | Full fan access + `POST /api/matches/demo/simulate` control bar |
+| **Fan** | `fan@krikbuzz.live` | `Fan@Krikbuzz2026` *(or configured `DEMO_FAN_PASSWORD`)* | Predict overs, chat, ask AI, view leaderboard |
+| **Admin** | `admin@krikbuzz.live` | Configured via `ADMIN_PASSWORD` on Render | Full fan access + `POST /api/matches/demo/simulate` control bar |
 
 *(Change default passwords via environment variables in production. You can also sign up any new fan account; the server strictly enforces `role: "fan"`.)*
 
@@ -97,7 +98,7 @@ See [`.env.example`](./.env.example) for all options:
 | **G2** | AI Innings Summary (3 highlights) | ✅ Done | Generated when innings ends and pushed live via WS `innings_summary` |
 | **Bonus 1** | Offline-ready PWA | ✅ Done | `manifest.webmanifest`, `sw.js` shell caching, cached scorecard banner when offline |
 | **Bonus 2** | Voice "Ask the match" | ✅ Done | Web Speech API mic input + optional `speechSynthesis` read-aloud |
-| **Bonus 3** | Wicket Push Notifications | ✅ Done | Opt-in Browser Notification API + SW `showNotification` on wickets (in-app toast fallback) |
+| **Bonus 3** | Wicket Push Notifications | ✅ Done | Opt-in Browser Notification API + SW `showNotification` (`icon-192.png`, `vibrate`, Windows Notification Center + Android shade) on wickets & match results (in-app toast fallback) |
 
 ---
 
