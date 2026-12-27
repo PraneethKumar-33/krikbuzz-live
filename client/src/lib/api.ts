@@ -106,15 +106,6 @@ export const api = {
       body: JSON.stringify({ email, password })
     });
   },
-  getAuthConfig() {
-    return request<{ googleEnabled: boolean; googleClientId: string | null }>("/api/auth/config");
-  },
-  loginWithGoogle(credential: string) {
-    return request<{ token: string; user: User }>("/api/auth/google", {
-      method: "POST",
-      body: JSON.stringify({ credential })
-    });
-  },
   listMatches() {
     return request<{ matches: MatchListItem[] }>("/api/matches");
   },

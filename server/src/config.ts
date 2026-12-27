@@ -34,6 +34,5 @@ export const config = {
   openaiCompatApiKey: (process.env.OPENAI_COMPAT_API_KEY || "").trim(),
   openaiCompatBaseUrl: (process.env.OPENAI_COMPAT_BASE_URL || "https://api.groq.com/openai/v1").trim(),
   openaiCompatModel: (process.env.OPENAI_COMPAT_MODEL || "llama-3.1-8b-instant").trim(),
-  googleClientId: (process.env.GOOGLE_CLIENT_ID || "").trim(),
   instanceId: process.env.INSTANCE_ID || `inst-${crypto.randomBytes(4).toString("hex")}`
 };
