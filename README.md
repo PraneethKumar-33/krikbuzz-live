@@ -38,7 +38,7 @@
 
 ![Krikbuzz Live Match Centre](docs/screenshots/01-live-match-centre.png)
 
-> *Live production capture (`1440×860`): pulsing `Live` WebSocket badge, 7+ simultaneous live international & T20 league fixtures, `4 FOUR!` celebration animation & Spotlight Orb, real-time Win Probability bar, mini Manhattan Over chart, stadium attendance & simulated weather, and always-visible `Predict | Chat | Ask AI | Ranks` panel.*
+> *Live production capture (`1440×860`): pulsing `Live` WebSocket badge, 8 simultaneous live international & T20 league fixtures, real-time Win Probability bar, mini Manhattan Over chart, stadium attendance & simulated weather, and always-visible `Predict | Chat | Ask AI | Ranks` panel.*
 
 <br />
 
