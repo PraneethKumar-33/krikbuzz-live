@@ -4,13 +4,11 @@ import {
   Award,
   Bell,
   BellOff,
-  History,
   LogIn,
   LogOut,
   MessageSquare,
   RefreshCw,
   Sparkles,
-  Table2,
   Target,
   Wifi,
   WifiOff
@@ -21,24 +19,38 @@ import { AuthModal } from "./components/AuthModal";
 import { classifyBallEvent, type BallEventBanner } from "./components/BallEventOverlay";
 import { BallFeed } from "./components/BallFeed";
 import { ChatPanel } from "./components/ChatPanel";
+import { FixturesView } from "./components/FixturesView";
 import { LeaderboardPanel } from "./components/LeaderboardPanel";
 import { MatchConditionsCard } from "./components/MatchConditionsCard";
 import { MatchHistoryView } from "./components/MatchHistoryView";
 import { MatchSelector, type MatchFilterKey } from "./components/MatchSelector";
+import { MoreMenu } from "./components/MoreMenu";
+import { NewsView } from "./components/NewsView";
 import { PlayerModal, type SelectedPlayerRef } from "./components/PlayerModal";
 import { PredictionsPanel } from "./components/PredictionsPanel";
 import { ScoreboardCard } from "./components/ScoreboardCard";
 import { ScorecardTables } from "./components/ScorecardTables";
+import { SeriesView } from "./components/SeriesView";
+import { StatsCornerView } from "./components/StatsCornerView";
 import { TablesAndRankingsView } from "./components/TablesAndRankingsView";
-import { ThemeMenu } from "./components/ThemeMenu";
+import { TeamsView } from "./components/TeamsView";
 import { useMatchStream } from "./hooks/useMatchStream";
 import { useTheme } from "./hooks/useTheme";
 import { api, clearAuth, getStoredUser } from "./lib/api";
 import type { Ball, MatchListItem, User } from "./types";
 
-type TabKey = "live" | "results" | "tables" | "predict" | "chat" | "ask" | "ranks";
+type TabKey = "live" | "predict" | "chat" | "ask" | "ranks";
 type SideTabKey = "predict" | "chat" | "ask" | "ranks";
-type MainViewKey = "live" | "results" | "tables" | "rankings";
+type MainViewKey =
+  | "live"
+  | "series"
+  | "teams"
+  | "fixtures"
+  | "stats"
+  | "rankings"
+  | "news"
+  | "tables"
+  | "results";
 
 const DEFAULT_MATCH_ID = "demo";
 
@@ -171,6 +183,12 @@ export default function App() {
     showToast("Signed out.");
   };
 
+  const openLiveMatch = (matchId: string) => {
+    setActiveMatchId(matchId);
+    setMainView("live");
+    setMobileTab("live");
+  };
+
   const connMeta = {
     live: { label: "Live", cls: "bg-[#FF3B30]/15 text-[#FF3B30] ring-[#FF3B30]/40", Icon: Wifi },
     connecting: { label: "Syncing", cls: "bg-[#0057FF]/15 text-[#3378FF] ring-[#0057FF]/40", Icon: RefreshCw },
@@ -186,11 +204,27 @@ export default function App() {
     { key: "ranks", label: "Ranks", Icon: Award }
   ];
 
+  // Exact CREX Image 1 navbar order
   const navItems: Array<{ key: MainViewKey; label: string }> = [
     { key: "live", label: "Home" },
-    { key: "results", label: "Results" },
+    { key: "series", label: "Series" },
+    { key: "teams", label: "Teams" },
+    { key: "fixtures", label: "Fixtures" },
+    { key: "stats", label: "Stats Corner" },
+    { key: "rankings", label: "Rankings" },
+    { key: "news", label: "News" }
+  ];
+
+  const mobileStripItems: Array<{ key: MainViewKey; label: string }> = [
+    { key: "live", label: "Home" },
+    { key: "series", label: "Series" },
+    { key: "teams", label: "Teams" },
+    { key: "fixtures", label: "Fixtures" },
+    { key: "stats", label: "Stats" },
+    { key: "rankings", label: "Rankings" },
+    { key: "news", label: "News" },
     { key: "tables", label: "Tables" },
-    { key: "rankings", label: "Rankings" }
+    { key: "results", label: "Results" }
   ];
 
   const renderInteractivePanel = (key: SideTabKey) => {
@@ -232,9 +266,9 @@ export default function App() {
             : "")}
       </div>
 
-      {/* CREX-Style Clean Matte Top Navbar */}
+      {/* Exact CREX Clean Matte Top Navbar */}
       <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-[#141B23]/95 backdrop-blur-md">
-        <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-4 px-3 sm:px-6">
+        <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-3 px-3 sm:px-6">
           {/* Brand Logo */}
           <button
             type="button"
@@ -242,7 +276,7 @@ export default function App() {
               setMainView("live");
               setMobileTab("live");
             }}
-            className="flex shrink-0 items-center gap-2.5 text-left"
+            className="flex shrink-0 items-center gap-2 text-left"
           >
             <img
               src="/icon.svg?v=2"
@@ -254,8 +288,8 @@ export default function App() {
             </span>
           </button>
 
-          {/* Center CREX text navigation */}
-          <nav aria-label="Main navigation" className="hidden items-center gap-6 lg:flex">
+          {/* Center CREX Navigation: Home · Series · Teams · Fixtures · Stats Corner · Rankings · News · More ▾ */}
+          <nav aria-label="Main navigation" className="hidden items-center gap-5 lg:flex xl:gap-6">
             {navItems.map((item) => {
               const active = mainView === item.key;
               return (
@@ -263,7 +297,7 @@ export default function App() {
                   key={item.key}
                   type="button"
                   onClick={() => setMainView(item.key)}
-                  className={`relative py-4 text-sm font-semibold transition focus:outline-none ${
+                  className={`relative whitespace-nowrap py-4 text-sm font-semibold transition focus:outline-none ${
                     active ? "text-white" : "text-slate-400 hover:text-slate-100"
                   }`}
                 >
@@ -274,10 +308,18 @@ export default function App() {
                 </button>
               );
             })}
+
+            <MoreMenu
+              activeKey={mainView}
+              themeMode={theme.mode}
+              onChangeTheme={theme.setMode}
+              onOpenTables={() => setMainView("tables")}
+              onOpenResults={() => setMainView("results")}
+            />
           </nav>
 
-          {/* Right compact controls */}
-          <div className="flex items-center gap-2">
+          {/* Right compact status & auth controls */}
+          <div className="flex shrink-0 items-center gap-2">
             <span
               className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 ${connMeta.cls}`}
             >
@@ -301,11 +343,9 @@ export default function App() {
               {wicketAlertsEnabled ? <Bell className="h-4 w-4" /> : <BellOff className="h-4 w-4" />}
             </button>
 
-            <ThemeMenu mode={theme.mode} resolved={theme.resolved} onChange={theme.setMode} />
-
             {user ? (
               <div className="flex items-center gap-1.5">
-                <span className="hidden rounded-lg bg-[#0F141A] px-2.5 py-1 text-xs font-medium text-slate-200 ring-1 ring-white/10 sm:inline-flex">
+                <span className="hidden rounded-lg bg-[#0F141A] px-2 py-1 text-xs font-medium text-slate-200 ring-1 ring-white/10 xl:inline-flex">
                   {user.name}
                   {user.role === "admin" && (
                     <span className="ml-1.5 rounded bg-[#EDD500]/20 px-1 text-[10px] font-bold text-[#EDD500]">
@@ -336,50 +376,69 @@ export default function App() {
             )}
           </div>
         </div>
+
+        {/* Mobile/tablet scrollable section bar giving full access to every CREX page */}
+        <div className="flex items-center gap-1.5 overflow-x-auto border-t border-white/[0.06] px-3 py-2 lg:hidden">
+          {mobileStripItems.map((item) => {
+            const active = mainView === item.key;
+            return (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => {
+                  setMainView(item.key);
+                  if (item.key === "live") setMobileTab("live");
+                }}
+                className={`shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+                  active
+                    ? "bg-[#0057FF] text-white"
+                    : "bg-[#0F141A] text-slate-300 ring-1 ring-white/10"
+                }`}
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
       </header>
 
       {/* Main Content Canvas */}
       <main className="mx-auto max-w-[1440px] px-3 pt-4 sm:px-6">
-        {/* Previous Matches & Recorded Results View */}
-        {(mainView === "results" || mobileTab === "results") && (
-          <div className={mobileTab === "results" ? "block" : "hidden lg:block"}>
-            <MatchHistoryView onSelectPlayer={setSelectedPlayer} />
-          </div>
+        {mainView === "series" && <SeriesView onOpenLiveMatch={openLiveMatch} />}
+
+        {mainView === "teams" && <TeamsView onSelectPlayer={setSelectedPlayer} />}
+
+        {mainView === "fixtures" && (
+          <FixturesView
+            matches={matchesList}
+            onOpenLiveMatch={openLiveMatch}
+            onSelectPlayer={setSelectedPlayer}
+          />
         )}
 
-        {/* Tables & Rankings View */}
-        {(mainView === "tables" || mainView === "rankings" || mobileTab === "tables") && (
-          <div className={mobileTab === "tables" ? "block" : "hidden lg:block"}>
-            <TablesAndRankingsView
-              initialSection={mainView === "rankings" ? "rankings" : "tables"}
-              onSelectPlayer={setSelectedPlayer}
-            />
-          </div>
+        {mainView === "stats" && <StatsCornerView onSelectPlayer={setSelectedPlayer} />}
+
+        {mainView === "news" && <NewsView />}
+
+        {mainView === "results" && <MatchHistoryView onSelectPlayer={setSelectedPlayer} />}
+
+        {(mainView === "tables" || mainView === "rankings") && (
+          <TablesAndRankingsView
+            initialSection={mainView === "rankings" ? "rankings" : "tables"}
+            onSelectPlayer={setSelectedPlayer}
+          />
         )}
 
         {/* CREX Home / Live Match Centre View */}
-        <div
-          className={
-            mainView === "live" && mobileTab !== "tables" && mobileTab !== "results"
-              ? "block"
-              : "hidden"
-          }
-        >
+        <div className={mainView === "live" ? "block" : "hidden"}>
           {/* Iconic CREX Top Matches Horizontal Strip */}
           <MatchSelector
             matches={matchesList}
             activeMatchId={activeMatchId}
             filter={formatFilter}
             onFilterChange={setFormatFilter}
-            onSelectMatch={(id) => {
-              setActiveMatchId(id);
-              setMobileTab("live");
-              setMainView("live");
-            }}
-            onOpenResults={() => {
-              setMainView("results");
-              setMobileTab("results");
-            }}
+            onSelectMatch={openLiveMatch}
+            onOpenResults={() => setMainView("results")}
           />
 
           {stream.isOfflineCache && (
@@ -419,7 +478,7 @@ export default function App() {
 
           {!stream.loading && stream.match && stream.scorecard && (
             <div className="grid gap-4 lg:grid-cols-12">
-              {/* Left Main Broadcast Column (Scoreboard, Toss/Weather/XI, Scorecard & Ball Feed) */}
+              {/* Left Main Broadcast Column */}
               <div
                 className={`space-y-4 lg:col-span-8 ${
                   mobileTab === "live" ? "block" : "hidden lg:block"
@@ -456,16 +515,13 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Right Column — Prominent, Always-Visible Predict / Chat / Ask AI / Ranks Card */}
+              {/* Right Column — Always-Visible Predict / Chat / Ask AI / Ranks Card */}
               <aside
                 className={`lg:col-span-4 ${
-                  mobileTab !== "live" && mobileTab !== "tables" && mobileTab !== "results"
-                    ? "block"
-                    : "hidden lg:block"
+                  mobileTab !== "live" ? "block" : "hidden lg:block"
                 }`}
                 aria-label="Predictions, Fan Chat, Ask AI and Leaderboard"
               >
-                {/* Mobile mini-score strip */}
                 <div className="mb-3 flex items-center justify-between rounded-xl border border-white/10 bg-[#18202A] px-3 py-2 text-xs lg:hidden">
                   <span className="font-semibold text-slate-200">
                     {stream.scorecard.activeInnings.battingTeam}
@@ -476,7 +532,6 @@ export default function App() {
                 </div>
 
                 <div className="crex-card sticky top-[4.5rem] rounded-2xl p-4">
-                  {/* Prominent Desktop Tab Switcher */}
                   <div
                     role="tablist"
                     className="mb-4 hidden grid-cols-4 gap-1 rounded-xl bg-[#0F141A] p-1 lg:grid"
@@ -500,15 +555,10 @@ export default function App() {
                     ))}
                   </div>
 
-                  {/* Desktop panel body */}
                   <div className="hidden lg:block">{renderInteractivePanel(desktopTab)}</div>
 
-                  {/* Mobile panel body */}
                   <div className="lg:hidden">
-                    {mobileTab !== "live" &&
-                      mobileTab !== "tables" &&
-                      mobileTab !== "results" &&
-                      renderInteractivePanel(mobileTab)}
+                    {mobileTab !== "live" && renderInteractivePanel(mobileTab)}
                   </div>
                 </div>
               </aside>
@@ -517,7 +567,7 @@ export default function App() {
         </div>
       </main>
 
-      {/* Wicket / notification toast (tucked cleanly top-right on desktop so it never covers batters!) */}
+      {/* Wicket / notification toast */}
       {toast && (
         <div
           role="status"
@@ -527,32 +577,29 @@ export default function App() {
         </div>
       )}
 
-      {/* Mobile Bottom Navigation */}
+      {/* Mobile Bottom Navigation for Live Match Actions */}
       <nav
         aria-label="Primary navigation"
         className="fixed inset-x-0 bottom-0 z-30 border-t border-white/[0.08] bg-[#141B23]/95 backdrop-blur-md lg:hidden"
       >
-        <div className="grid grid-cols-6">
+        <div className="grid grid-cols-5">
           {[
             { key: "live" as const, label: "Live", Icon: Activity },
-            { key: "results" as const, label: "Results", Icon: History },
-            { key: "tables" as const, label: "Tables", Icon: Table2 },
             { key: "predict" as const, label: "Predict", Icon: Target },
             { key: "chat" as const, label: "Chat", Icon: MessageSquare },
-            { key: "ask" as const, label: "Ask AI", Icon: Sparkles }
+            { key: "ask" as const, label: "Ask AI", Icon: Sparkles },
+            { key: "ranks" as const, label: "Ranks", Icon: Award }
           ].map(({ key, label, Icon }) => {
-            const active = mobileTab === key;
+            const active = mainView === "live" && mobileTab === key;
             return (
               <button
                 key={key}
                 type="button"
                 onClick={() => {
+                  setMainView("live");
                   setMobileTab(key);
-                  if (key === "tables") setMainView("tables");
-                  else if (key === "results") setMainView("results");
-                  else setMainView("live");
                 }}
-                className={`flex flex-col items-center gap-1 py-2.5 text-[9px] font-semibold transition ${
+                className={`flex flex-col items-center gap-1 py-2.5 text-[10px] font-semibold transition ${
                   active ? "text-[#00A260]" : "text-slate-400 hover:text-slate-200"
                 }`}
               >
