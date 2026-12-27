@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api } from "../lib/api";
+import { api, getWsBaseUrl } from "../lib/api";
 import type {
   Ball,
   ChatMessage,
@@ -166,9 +166,8 @@ export function useMatchStream(matchId: string, onWicket?: (ball: Ball) => void)
         return;
       }
 
-      const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
       const sinceParam = lastSeqRef.current > 0 ? `&since=${lastSeqRef.current}` : "";
-      const wsUrl = `${protocol}//${window.location.host}/ws?matchId=${encodeURIComponent(matchId)}${sinceParam}`;
+      const wsUrl = `${getWsBaseUrl()}/ws?matchId=${encodeURIComponent(matchId)}${sinceParam}`;
 
       setConnectionState(attempt === 0 ? "connecting" : "reconnecting");
       ws = new WebSocket(wsUrl);

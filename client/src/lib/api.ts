@@ -15,6 +15,18 @@ import type {
 const TOKEN_KEY = "krikbuzz_token";
 const USER_KEY = "krikbuzz_user";
 
+export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/+$/, "");
+
+export function getWsBaseUrl(): string {
+  const explicit = (import.meta.env.VITE_WS_BASE_URL || "").replace(/\/+$/, "");
+  if (explicit) return explicit;
+  if (API_BASE_URL) {
+    return API_BASE_URL.replace(/^http/i, "ws");
+  }
+  const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+  return `${protocol}//${window.location.host}`;
+}
+
 export function getStoredToken(): string | null {
   try {
     return localStorage.getItem(TOKEN_KEY);
@@ -75,7 +87,8 @@ async function request<T>(
     headers.Authorization = `Bearer ${activeToken}`;
   }
 
-  const res = await fetch(path, { ...options, headers });
+  const url = path.startsWith("http") ? path : `${API_BASE_URL}${path}`;
+  const res = await fetch(url, { ...options, headers });
   let data: Record<string, unknown> = {};
   try {
     data = (await res.json()) as Record<string, unknown>;
