@@ -1,5 +1,13 @@
-const CACHE_NAME = "krikbuzz-shell-v2";
-const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icon.svg", "/icon.svg?v=2"];
+const CACHE_NAME = "krikbuzz-shell-v3";
+const APP_SHELL = [
+  "/",
+  "/index.html",
+  "/manifest.webmanifest",
+  "/icon.svg",
+  "/icon.svg?v=2",
+  "/icon-192.png",
+  "/icon-512.png"
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -74,10 +82,11 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(payload.title, {
       body: payload.body,
-      icon: "/icon.svg?v=2",
-      badge: "/icon.svg?v=2",
+      icon: "/icon-192.png",
+      badge: "/icon-192.png",
       tag: payload.tag,
       renotify: true,
+      silent: false,
       vibrate: [200, 100, 200],
       data: { url: payload.url || "/" }
     })

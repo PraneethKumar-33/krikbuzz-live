@@ -102,16 +102,18 @@ export default function App() {
 
       const options: NotificationOptions & { vibrate?: number[]; renotify?: boolean } = {
         body,
-        icon: "/icon.svg?v=2",
-        badge: "/icon.svg?v=2",
+        icon: "/icon-192.png",
+        badge: "/icon-192.png",
         tag,
         renotify: true,
+        silent: false,
+        requireInteraction: false,
         vibrate: [200, 100, 200],
         data: { url: window.location.pathname || "/" }
       };
 
-      // Prefer Service Worker registration (required for Android notification bar & reliable OS tray).
-      // Guard with a short timeout so desktop Windows Action Center always fires via Notification API fallback.
+      // Prefer Service Worker registration (delivers to Android notification bar & Windows Notification Center
+      // even when user switches to another browser tab or minimizes the window).
       if ("serviceWorker" in navigator) {
         try {
           const reg = await Promise.race([
@@ -130,8 +132,9 @@ export default function App() {
       try {
         const n = new Notification(title, {
           body,
-          icon: "/icon.svg?v=2",
-          tag
+          icon: "/icon-192.png",
+          tag,
+          silent: false
         });
         n.onclick = () => {
           window.focus();
@@ -184,7 +187,8 @@ export default function App() {
 
   useEffect(() => {
     if ("Notification" in window && Notification.permission === "granted") {
-      setWicketAlertsEnabled(localStorage.getItem("krikbuzz_wicket_alerts") === "1");
+      // Default ON once browser permission is granted (unless user explicitly muted it).
+      setWicketAlertsEnabled(localStorage.getItem("krikbuzz_wicket_alerts") !== "0");
     }
   }, []);
 
