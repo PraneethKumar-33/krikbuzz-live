@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowDown, ArrowUp, Minus, Table2, Trophy } from "lucide-react";
 import {
   LEAGUE_TABLES,
@@ -14,6 +14,7 @@ import type { SelectedPlayerRef } from "./PlayerModal";
 import { TeamFlag } from "./TeamFlag";
 
 interface Props {
+  initialSection?: "tables" | "rankings";
   onSelectPlayer: (player: SelectedPlayerRef) => void;
 }
 
@@ -41,8 +42,12 @@ function FormDot({ result }: { result: "W" | "L" | "D" }) {
   );
 }
 
-export function TablesAndRankingsView({ onSelectPlayer }: Props) {
-  const [section, setSection] = useState<"tables" | "rankings">("tables");
+export function TablesAndRankingsView({ initialSection = "tables", onSelectPlayer }: Props) {
+  const [section, setSection] = useState<"tables" | "rankings">(initialSection);
+
+  useEffect(() => {
+    setSection(initialSection);
+  }, [initialSection]);
   const [standingKey, setStandingKey] = useState<StandingKey>("wtc");
   const [gender, setGender] = useState<RankingGender>("men");
   const [format, setFormat] = useState<RankingFormat>("test");

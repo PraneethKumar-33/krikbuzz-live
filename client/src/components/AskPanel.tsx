@@ -168,7 +168,7 @@ export function AskPanel({ matchId }: Props) {
         <button
           type="submit"
           disabled={asking}
-          className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-sky-500 px-3 py-2 text-xs font-bold text-slate-950 transition hover:bg-sky-400 disabled:opacity-50"
+          className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-[#0057FF] px-3 py-2 text-xs font-bold text-white transition hover:bg-[#3378FF] disabled:opacity-50"
         >
           <Sparkles className="h-3.5 w-3.5" />
           {asking ? "..." : "Ask"}

@@ -55,7 +55,7 @@ export function ChatPanel({ matchId, messages, user, onRequestAuth }: Props) {
         <span className="font-mono">Limit: 5 msgs / 10s</span>
       </div>
 
-      <div className="flex-1 space-y-2 overflow-y-auto rounded-xl border border-slate-800/80 bg-slate-950/50 p-3">
+      <div className="flex-1 space-y-2 overflow-y-auto rounded-xl border border-white/[0.08] bg-[#0F141A] p-3">
         {messages.length === 0 ? (
           <p className="py-12 text-center text-xs text-slate-500">
             Be the first fan to cheer in the chat!
@@ -113,7 +113,7 @@ export function ChatPanel({ matchId, messages, user, onRequestAuth }: Props) {
           type="submit"
           disabled={sending}
           aria-label="Send message"
-          className="inline-flex shrink-0 items-center justify-center rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-bold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-50"
+          className="inline-flex shrink-0 items-center justify-center rounded-xl bg-[#0057FF] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#3378FF] disabled:opacity-50"
         >
           <Send className="h-3.5 w-3.5" />
         </button>

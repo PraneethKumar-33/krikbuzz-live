@@ -1,3 +1,4 @@
+import { ChevronRight } from "lucide-react";
 import type { MatchFormat, MatchListItem } from "../types";
 import { TeamFlag } from "./TeamFlag";
 
@@ -9,26 +10,46 @@ interface Props {
   filter: MatchFilterKey;
   onFilterChange: (next: MatchFilterKey) => void;
   onSelectMatch: (matchId: string) => void;
+  onOpenResults: () => void;
 }
 
-const FORMAT_BADGE: Record<MatchFormat, { label: string; cls: string }> = {
-  t20i: { label: "T20I", cls: "bg-sky-500/15 text-sky-300 ring-sky-500/30" },
-  odi: { label: "ODI", cls: "bg-indigo-500/15 text-indigo-300 ring-indigo-500/30" },
-  test: { label: "TEST · WTC", cls: "bg-amber-500/15 text-amber-300 ring-amber-500/30" },
-  ipl: { label: "IPL", cls: "bg-blue-500/15 text-blue-300 ring-blue-500/30" },
-  bbl: { label: "BBL", cls: "bg-pink-500/15 text-pink-300 ring-pink-500/30" },
-  sa20: { label: "SA20", cls: "bg-orange-500/15 text-orange-300 ring-orange-500/30" }
+const FORMAT_LABELS: Record<MatchFormat, string> = {
+  t20i: "T20I",
+  odi: "ODI",
+  test: "TEST",
+  ipl: "IPL",
+  bbl: "BBL",
+  sa20: "SA20"
 };
+
+function getCardFooterNote(m: MatchListItem): string {
+  if (m.scorecard.resultText) return m.scorecard.resultText;
+  if (m.status === "innings_break" && m.scorecard.target) {
+    return `Innings Break · Target ${m.scorecard.target}`;
+  }
+  if (m.status === "toss" && m.context?.toss) {
+    return `${m.context.toss.winnerShort} won toss · opt to ${m.context.toss.decision}`;
+  }
+  if (m.status === "team_declaration") {
+    return "Playing XIs declared · starting soon";
+  }
+  if (m.context?.toss) {
+    return `${m.context.toss.winnerShort} opt to ${m.context.toss.decision} · ${m.scorecard.winProbability.favored} ${m.scorecard.winProbability.favoredPct}%`;
+  }
+  return `${m.scorecard.winProbability.favored} favored (${m.scorecard.winProbability.favoredPct}%)`;
+}
 
 export function MatchSelector({
   matches,
   activeMatchId,
   filter,
   onFilterChange,
-  onSelectMatch
+  onSelectMatch,
+  onOpenResults
 }: Props) {
   if (matches.length === 0) return null;
 
+  const liveCount = matches.filter((m) => m.status === "live").length;
   const visible =
     filter === "all"
       ? matches
@@ -37,7 +58,7 @@ export function MatchSelector({
         : matches.filter((m) => (m.format || "t20i") === filter);
 
   const filters: Array<{ key: MatchFilterKey; label: string }> = [
-    { key: "all", label: `All (${matches.length})` },
+    { key: "all", label: "All" },
     { key: "t20i", label: "T20I" },
     { key: "odi", label: "ODI" },
     { key: "test", label: "Test" },
@@ -48,98 +69,159 @@ export function MatchSelector({
   ];
 
   return (
-    <section aria-label="All live matches by format and league" className="mb-4 space-y-2.5">
+    <section aria-label="Top live matches" className="mb-4 space-y-2.5">
+      {/* CREX-style sub-header: Top Matches · Live (N) · Format pills · Schedule/Results > */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1 overflow-x-auto rounded-xl bg-[#18202A] p-1 ring-1 ring-white/10">
-          {filters.map((item) => (
-            <button
-              key={item.key}
-              type="button"
-              onClick={() => onFilterChange(item.key)}
-              className={`shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0057FF] ${
-                filter === item.key
-                  ? "bg-[#0057FF] text-white shadow-sm shadow-[#0057FF]/30"
-                  : "text-slate-400 hover:text-white"
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-2">
+            <span className="border-b-2 border-[#FF3B30] pb-0.5 text-sm font-bold text-white">
+              Top Matches
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#FF3B30]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#FF3B30] animate-pulse-dot" />
+              Live ({liveCount || matches.length})
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1 overflow-x-auto">
+            {filters.map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => onFilterChange(item.key)}
+                className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0057FF] ${
+                  filter === item.key
+                    ? "bg-[#0057FF] text-white"
+                    : "border border-white/10 bg-[#18202A] text-slate-300 hover:border-white/25 hover:text-white"
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
         </div>
-        <span className="hidden text-[11px] text-slate-500 sm:inline">
-          International &amp; Franchise Match Centre
-        </span>
+
+        <button
+          type="button"
+          onClick={onOpenResults}
+          className="inline-flex items-center gap-0.5 text-xs font-semibold text-[#3378FF] transition hover:text-white"
+        >
+          Results &amp; Archive
+          <ChevronRight className="h-3.5 w-3.5" />
+        </button>
       </div>
 
-      {/* Horizontal match cards */}
-      <div className="flex gap-2.5 overflow-x-auto pb-1">
+      {/* Iconic CREX Horizontal Match Cards */}
+      <div className="flex gap-3 overflow-x-auto pb-1.5">
         {visible.map((m) => {
           const isActive = m.id === activeMatchId;
-          const badge = FORMAT_BADGE[m.format || "t20i"] || FORMAT_BADGE.t20i;
+          const battingIsA = m.scorecard.battingTeam === m.teamA;
+          const battingIsB = m.scorecard.battingTeam === m.teamB;
+          const statusText =
+            m.status === "toss"
+              ? "Toss"
+              : m.status === "team_declaration"
+                ? "XI Out"
+                : m.status === "innings_break"
+                  ? "Break"
+                  : m.status === "completed"
+                    ? "Final"
+                    : "Live";
+          const isLive = m.status === "live";
+
           return (
             <button
               key={m.id}
               type="button"
               onClick={() => onSelectMatch(m.id)}
-              className={`min-w-[220px] shrink-0 rounded-xl border p-3 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0057FF] sm:min-w-[235px] ${
+              className={`group flex min-w-[275px] shrink-0 flex-col justify-between rounded-xl border p-3 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0057FF] ${
                 isActive
-                  ? "border-[#00A260] bg-[#18202A] shadow-md shadow-[#00A260]/20 ring-1 ring-[#00A260]/40"
-                  : "border-white/10 bg-[#18202A]/85 hover:border-white/20 hover:bg-[#1E2733]"
+                  ? "border-[#00A260] bg-[#18202A] ring-1 ring-[#00A260]/40"
+                  : "border-white/[0.08] bg-[#18202A]/90 hover:border-white/20 hover:bg-[#1D2632]"
               }`}
             >
-              <div className="flex items-center justify-between gap-2 text-[10px]">
-                <div className="flex items-center gap-1">
-                  <span
-                    className={`rounded px-1.5 py-0.5 font-bold uppercase tracking-wider ring-1 ${badge.cls}`}
-                  >
-                    {badge.label}
+              {/* Tiny muted fixture header */}
+              <div className="flex items-center justify-between gap-2 text-[10px] text-slate-400">
+                <span className="truncate">
+                  {FORMAT_LABELS[m.format || "t20i"]}
+                  {m.category === "women" ? " (W)" : ""},{" "}
+                  {m.context?.venue || m.venue.split(",")[0]}
+                </span>
+                {isActive && (
+                  <span className="shrink-0 rounded bg-[#00A260]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#00A260]">
+                    VIEWING
                   </span>
-                  {m.category === "women" && (
-                    <span className="rounded bg-fuchsia-500/15 px-1.5 py-0.5 font-bold text-fuchsia-300 ring-1 ring-fuchsia-500/30">
-                      W
+                )}
+              </div>
+
+              {/* Middle: 2-row team scores + vertical divider + right status */}
+              <div className="my-2.5 flex items-center justify-between gap-3">
+                <div className="min-w-0 flex-1 space-y-2">
+                  {/* Team A row */}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex min-w-0 items-center gap-2 text-xs font-bold text-white">
+                      <TeamFlag shortName={m.teamAShort} size="sm" />
+                      <span className="truncate">{m.teamAShort}</span>
                     </span>
-                  )}
+                    <span className="tabular text-xs font-semibold">
+                      {battingIsA ? (
+                        <>
+                          <span className="text-[#4DA3FF] font-bold">
+                            {m.scorecard.runs}-{m.scorecard.wickets}
+                          </span>{" "}
+                          <span className="text-[10px] text-slate-400">{m.scorecard.overs}</span>
+                          <span className="ml-1 inline-block h-1.5 w-1.5 rounded-full bg-[#EDD500]" title="Batting" />
+                        </>
+                      ) : (
+                        <span className="text-[10px] font-normal text-slate-500">
+                          {m.currentInnings === 2 ? "1st inn" : "Yet to bat"}
+                        </span>
+                      )}
+                    </span>
+                  </div>
+
+                  {/* Team B row */}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex min-w-0 items-center gap-2 text-xs font-bold text-white">
+                      <TeamFlag shortName={m.teamBShort} size="sm" />
+                      <span className="truncate">{m.teamBShort}</span>
+                    </span>
+                    <span className="tabular text-xs font-semibold">
+                      {battingIsB ? (
+                        <>
+                          <span className="text-[#4DA3FF] font-bold">
+                            {m.scorecard.runs}-{m.scorecard.wickets}
+                          </span>{" "}
+                          <span className="text-[10px] text-slate-400">{m.scorecard.overs}</span>
+                          <span className="ml-1 inline-block h-1.5 w-1.5 rounded-full bg-[#EDD500]" title="Batting" />
+                        </>
+                      ) : (
+                        <span className="text-[10px] font-normal text-slate-500">
+                          {m.currentInnings === 2 ? "1st inn" : "Yet to bat"}
+                        </span>
+                      )}
+                    </span>
+                  </div>
                 </div>
-                <span
-                  className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[9px] font-bold ${
-                    m.status === "live"
-                      ? "bg-[#FF3B30]/15 text-[#FF3B30]"
-                      : "bg-[#00A260]/15 text-[#00A260]"
-                  }`}
-                >
+
+                {/* Vertical divider + Live status */}
+                <div className="flex w-[58px] shrink-0 flex-col items-center justify-center border-l border-white/[0.08] pl-2">
                   <span
-                    className={`h-1.5 w-1.5 rounded-full animate-pulse-dot ${
-                      m.status === "live" ? "bg-[#FF3B30]" : "bg-[#00A260]"
+                    className={`inline-flex items-center gap-1 text-xs font-bold ${
+                      isLive ? "text-[#FF3B30]" : "text-[#EDD500]"
                     }`}
-                  />
-                  {m.status === "toss"
-                    ? "TOSS"
-                    : m.status === "team_declaration"
-                      ? "XI"
-                      : m.status === "innings_break"
-                        ? "BREAK"
-                        : m.status === "completed"
-                          ? "FINAL"
-                          : "LIVE"}
-                </span>
+                  >
+                    {isLive && (
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#FF3B30] animate-pulse-dot" />
+                    )}
+                    {statusText}
+                  </span>
+                </div>
               </div>
 
-              <div className="mt-2 flex items-center justify-between gap-2 text-xs font-bold text-white">
-                <span className="inline-flex min-w-0 items-center gap-1.5 truncate">
-                  <TeamFlag shortName={m.teamAShort} size="sm" />
-                  <span>{m.teamAShort}</span>
-                  <span className="font-normal text-slate-500">vs</span>
-                  <TeamFlag shortName={m.teamBShort} size="sm" />
-                  <span>{m.teamBShort}</span>
-                </span>
-                <span className="tabular text-emerald-300">
-                  {m.scorecard.runs}/{m.scorecard.wickets}
-                </span>
-              </div>
-
-              <div className="mt-1 flex items-center justify-between text-[10px] text-slate-400">
-                <span className="truncate">{m.scorecard.battingTeam}</span>
-                <span className="tabular shrink-0">{m.scorecard.overs} ov</span>
+              {/* Bottom warm amber CREX status note */}
+              <div className="truncate text-[11px] font-medium text-[#EDD500]/90">
+                {getCardFooterNote(m)}
               </div>
             </button>
           );

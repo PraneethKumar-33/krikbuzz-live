@@ -77,13 +77,13 @@ export function PredictionsPanel({
 
   return (
     <div className="space-y-4">
-      <div className="rounded-xl border border-slate-800 bg-stadium-850/70 p-3.5">
+      <div className="rounded-xl border border-white/[0.08] bg-[#0F141A] p-3.5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-sm font-bold text-white">
-            <Target className="h-4 w-4 text-emerald-400" />
+            <Target className="h-4 w-4 text-[#00A260]" />
             Next Over Prediction
           </div>
-          <span className="text-[11px] font-medium text-amber-300">10 exact · 3 close</span>
+          <span className="text-[11px] font-semibold text-[#EDD500]">10 exact · 3 close</span>
         </div>
 
         {target ? (
@@ -112,9 +112,9 @@ export function PredictionsPanel({
                     type="button"
                     disabled={submitting !== null}
                     onClick={() => void handlePredict(b.value)}
-                    className="group rounded-xl border border-slate-700 bg-slate-900/90 px-2 py-3 text-center transition hover:border-emerald-400 hover:bg-emerald-500/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 disabled:opacity-60"
+                    className="group rounded-xl border border-white/10 bg-[#18202A] px-2 py-3 text-center transition hover:border-[#00A260] hover:bg-[#00A260]/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00A260] disabled:opacity-60"
                   >
-                    <div className="tabular text-base font-extrabold text-white group-hover:text-emerald-300">
+                    <div className="tabular text-base font-extrabold text-white group-hover:text-[#B6FF2E]">
                       {b.label}
                     </div>
                     <div className="mt-0.5 text-[10px] text-slate-400">{b.hint}</div>
@@ -136,7 +136,7 @@ export function PredictionsPanel({
           <button
             type="button"
             onClick={onRequestAuth}
-            className="mt-3 w-full rounded-xl bg-emerald-500 py-2 text-xs font-bold text-slate-950 transition hover:bg-emerald-400"
+            className="mt-3 w-full rounded-xl bg-[#00A260] py-2.5 text-xs font-bold text-white transition hover:bg-[#14C27A]"
           >
             Sign in to save predictions
           </button>

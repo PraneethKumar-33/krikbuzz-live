@@ -8,7 +8,6 @@ import {
   LogIn,
   LogOut,
   MessageSquare,
-  PanelRightClose,
   RefreshCw,
   Sparkles,
   Table2,
@@ -22,7 +21,6 @@ import { AuthModal } from "./components/AuthModal";
 import { classifyBallEvent, type BallEventBanner } from "./components/BallEventOverlay";
 import { BallFeed } from "./components/BallFeed";
 import { ChatPanel } from "./components/ChatPanel";
-import { FloatingHubButton } from "./components/FloatingHubButton";
 import { LeaderboardPanel } from "./components/LeaderboardPanel";
 import { MatchConditionsCard } from "./components/MatchConditionsCard";
 import { MatchHistoryView } from "./components/MatchHistoryView";
@@ -38,7 +36,7 @@ import type { Ball, MatchListItem, User } from "./types";
 
 type TabKey = "live" | "results" | "tables" | "predict" | "chat" | "ask" | "ranks";
 type SideTabKey = "predict" | "chat" | "ask" | "ranks";
-type MainViewKey = "live" | "results" | "tables";
+type MainViewKey = "live" | "results" | "tables" | "rankings";
 
 const DEFAULT_MATCH_ID = "demo";
 
@@ -51,7 +49,6 @@ export default function App() {
   const [matchesList, setMatchesList] = useState<MatchListItem[]>([]);
   const [mobileTab, setMobileTab] = useState<TabKey>("live");
   const [desktopTab, setDesktopTab] = useState<SideTabKey>("predict");
-  const [drawerOpen, setDrawerOpen] = useState(false);
   const [wicketAlertsEnabled, setWicketAlertsEnabled] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [selectedPlayer, setSelectedPlayer] = useState<SelectedPlayerRef | null>(null);
@@ -96,15 +93,15 @@ export default function App() {
             .then((reg) =>
               reg.showNotification("WICKET! — Krikbuzz Live", {
                 body,
-                icon: "/icon.svg",
+                icon: "/icon.svg?v=2",
                 tag: `wicket-${ball.seq}`
               })
             )
             .catch(() => {
-              new Notification("WICKET! — Krikbuzz Live", { body, icon: "/icon.svg" });
+              new Notification("WICKET! — Krikbuzz Live", { body, icon: "/icon.svg?v=2" });
             });
         } else {
-          new Notification("WICKET! — Krikbuzz Live", { body, icon: "/icon.svg" });
+          new Notification("WICKET! — Krikbuzz Live", { body, icon: "/icon.svg?v=2" });
         }
       }
     },
@@ -144,16 +141,6 @@ export default function App() {
     }
   }, []);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && drawerOpen && !selectedPlayer && !authOpen) {
-        setDrawerOpen(false);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [drawerOpen, selectedPlayer, authOpen]);
-
   const toggleWicketAlerts = async () => {
     if (!("Notification" in window)) {
       showToast("Browser notifications are not supported here (in-app wicket alerts stay active).");
@@ -175,11 +162,6 @@ export default function App() {
     }
   };
 
-  const openHubTab = (tab: SideTabKey) => {
-    setDesktopTab(tab);
-    setDrawerOpen(true);
-  };
-
   const handleLogout = () => {
     clearAuth();
     setUser(null);
@@ -188,7 +170,7 @@ export default function App() {
 
   const connMeta = {
     live: { label: "Live", cls: "bg-[#FF3B30]/15 text-[#FF3B30] ring-[#FF3B30]/40", Icon: Wifi },
-    connecting: { label: "Connecting", cls: "bg-[#0057FF]/15 text-[#3378FF] ring-[#0057FF]/40", Icon: RefreshCw },
+    connecting: { label: "Syncing", cls: "bg-[#0057FF]/15 text-[#3378FF] ring-[#0057FF]/40", Icon: RefreshCw },
     reconnecting: { label: "Syncing", cls: "bg-[#EDD500]/15 text-[#EDD500] ring-[#EDD500]/40", Icon: RefreshCw },
     offline: { label: "Offline", cls: "bg-[#FF3B30]/20 text-[#FF3B30] ring-[#FF3B30]/50", Icon: WifiOff }
   }[stream.connectionState];
@@ -199,6 +181,13 @@ export default function App() {
     { key: "chat", label: "Chat", Icon: MessageSquare },
     { key: "ask", label: "Ask AI", Icon: Sparkles },
     { key: "ranks", label: "Ranks", Icon: Award }
+  ];
+
+  const navItems: Array<{ key: MainViewKey; label: string }> = [
+    { key: "live", label: "Home" },
+    { key: "results", label: "Results" },
+    { key: "tables", label: "Tables" },
+    { key: "rankings", label: "Rankings" }
   ];
 
   const renderInteractivePanel = (key: SideTabKey) => {
@@ -231,7 +220,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-dvh pb-24 lg:pb-16">
+    <div className="min-h-dvh bg-[#0F141A] pb-20 lg:pb-10">
       {/* Screen-reader live updates */}
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {stream.lastWicketAlert?.text ||
@@ -240,77 +229,54 @@ export default function App() {
             : "")}
       </div>
 
-      {/* Top Sticky Navbar */}
-      <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-[#0F141A]/95 backdrop-blur-md">
-        <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-2 px-3 sm:px-5">
-          <div className="flex items-center gap-4">
-            <button
-              type="button"
-              onClick={() => {
-                setMainView("live");
-                setMobileTab("live");
-              }}
-              className="flex items-center gap-2.5 text-left"
-            >
-              <img
-                src="/icon.svg?v=2"
-                alt="Krikbuzz Live helicopter shot emblem"
-                className="h-9 w-9 rounded-xl shadow-md shadow-[#00A260]/25 ring-1 ring-[#00A260]/40"
-              />
-              <div className="leading-none">
-                <div className="text-sm font-extrabold tracking-tight text-white">
-                  Krikbuzz <span className="text-[#00A260]">Live</span>
-                </div>
-                <div className="hidden text-[10px] text-slate-400 sm:block">
-                  Test · ODI · T20I · IPL · BBL · SA20
-                </div>
-              </div>
-            </button>
+      {/* CREX-Style Clean Matte Top Navbar */}
+      <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-[#141B23]/95 backdrop-blur-md">
+        <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-4 px-3 sm:px-6">
+          {/* Brand Logo */}
+          <button
+            type="button"
+            onClick={() => {
+              setMainView("live");
+              setMobileTab("live");
+            }}
+            className="flex shrink-0 items-center gap-2.5 text-left"
+          >
+            <img
+              src="/icon.svg?v=2"
+              alt="Krikbuzz Live helicopter shot emblem"
+              className="h-8 w-8 rounded-lg ring-1 ring-[#00A260]/40"
+            />
+            <span className="text-base font-extrabold tracking-tight text-white">
+              KRIK<span className="text-[#00A260]">BUZZ</span>
+            </span>
+          </button>
 
-            {/* Desktop primary nav: Live Matches | Results | Tables & Rankings */}
-            <nav aria-label="Section switcher" className="hidden items-center gap-1 rounded-xl bg-[#18202A] p-1 ring-1 ring-white/10 lg:flex">
-              <button
-                type="button"
-                onClick={() => setMainView("live")}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
-                  mainView === "live"
-                    ? "bg-[#0057FF] text-white shadow-sm shadow-[#0057FF]/30"
-                    : "text-slate-400 hover:text-white"
-                }`}
-              >
-                <Activity className="h-3.5 w-3.5" />
-                Live
-              </button>
-              <button
-                type="button"
-                onClick={() => setMainView("results")}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
-                  mainView === "results"
-                    ? "bg-[#0057FF] text-white shadow-sm shadow-[#0057FF]/30"
-                    : "text-slate-400 hover:text-white"
-                }`}
-              >
-                <History className="h-3.5 w-3.5" />
-                Results
-              </button>
-              <button
-                type="button"
-                onClick={() => setMainView("tables")}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
-                  mainView === "tables"
-                    ? "bg-[#0057FF] text-white shadow-sm shadow-[#0057FF]/30"
-                    : "text-slate-400 hover:text-white"
-                }`}
-              >
-                <Table2 className="h-3.5 w-3.5" />
-                Tables &amp; Rankings
-              </button>
-            </nav>
-          </div>
+          {/* Center CREX text navigation */}
+          <nav aria-label="Main navigation" className="hidden items-center gap-6 lg:flex">
+            {navItems.map((item) => {
+              const active = mainView === item.key;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => setMainView(item.key)}
+                  className={`relative py-4 text-sm font-semibold transition focus:outline-none ${
+                    active ? "text-white" : "text-slate-400 hover:text-slate-100"
+                  }`}
+                >
+                  {item.label}
+                  {active && (
+                    <span className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-[#0057FF]" />
+                  )}
+                </button>
+              );
+            })}
+          </nav>
 
+          {/* Right compact controls */}
           <div className="flex items-center gap-2">
             <span
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ${connMeta.cls}`}
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 ${connMeta.cls}`}
             >
               <ConnIcon
                 className={`h-3 w-3 ${stream.connectionState === "connecting" || stream.connectionState === "reconnecting" ? "animate-spin" : ""}`}
@@ -325,8 +291,8 @@ export default function App() {
               title={wicketAlertsEnabled ? "Wicket alerts ON" : "Enable wicket alerts"}
               className={`rounded-lg border p-1.5 transition ${
                 wicketAlertsEnabled
-                  ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
-                  : "border-slate-700 bg-slate-900 text-slate-400 hover:text-white"
+                  ? "border-[#00A260]/50 bg-[#00A260]/15 text-[#00A260]"
+                  : "border-white/10 bg-[#0F141A] text-slate-400 hover:text-white"
               }`}
             >
               {wicketAlertsEnabled ? <Bell className="h-4 w-4" /> : <BellOff className="h-4 w-4" />}
@@ -334,10 +300,10 @@ export default function App() {
 
             {user ? (
               <div className="flex items-center gap-1.5">
-                <span className="hidden rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-medium text-slate-200 ring-1 ring-slate-700 sm:inline-flex">
+                <span className="hidden rounded-lg bg-[#0F141A] px-2.5 py-1 text-xs font-medium text-slate-200 ring-1 ring-white/10 sm:inline-flex">
                   {user.name}
                   {user.role === "admin" && (
-                    <span className="ml-1.5 rounded bg-amber-500/20 px-1 text-[10px] font-bold text-amber-300">
+                    <span className="ml-1.5 rounded bg-[#EDD500]/20 px-1 text-[10px] font-bold text-[#EDD500]">
                       ADMIN
                     </span>
                   )}
@@ -347,7 +313,7 @@ export default function App() {
                   onClick={handleLogout}
                   aria-label="Sign out"
                   title="Sign out"
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white"
+                  className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-[#0F141A] px-2.5 py-1.5 text-xs font-medium text-slate-300 hover:bg-white/10 hover:text-white"
                 >
                   <LogOut className="h-3.5 w-3.5" />
                   <span className="hidden sm:inline">Out</span>
@@ -367,8 +333,8 @@ export default function App() {
         </div>
       </header>
 
-      {/* Main Full-Width Content Canvas */}
-      <main className="mx-auto max-w-[1440px] px-3 pt-4 sm:px-5">
+      {/* Main Content Canvas */}
+      <main className="mx-auto max-w-[1440px] px-3 pt-4 sm:px-6">
         {/* Previous Matches & Recorded Results View */}
         {(mainView === "results" || mobileTab === "results") && (
           <div className={mobileTab === "results" ? "block" : "hidden lg:block"}>
@@ -376,14 +342,17 @@ export default function App() {
           </div>
         )}
 
-        {/* Tables & Rankings View (Desktop nav OR Mobile tab) */}
-        {(mainView === "tables" || mobileTab === "tables") && (
+        {/* Tables & Rankings View */}
+        {(mainView === "tables" || mainView === "rankings" || mobileTab === "tables") && (
           <div className={mobileTab === "tables" ? "block" : "hidden lg:block"}>
-            <TablesAndRankingsView onSelectPlayer={setSelectedPlayer} />
+            <TablesAndRankingsView
+              initialSection={mainView === "rankings" ? "rankings" : "tables"}
+              onSelectPlayer={setSelectedPlayer}
+            />
           </div>
         )}
 
-        {/* Live Matches View */}
+        {/* CREX Home / Live Match Centre View */}
         <div
           className={
             mainView === "live" && mobileTab !== "tables" && mobileTab !== "results"
@@ -391,6 +360,7 @@ export default function App() {
               : "hidden"
           }
         >
+          {/* Iconic CREX Top Matches Horizontal Strip */}
           <MatchSelector
             matches={matchesList}
             activeMatchId={activeMatchId}
@@ -401,36 +371,41 @@ export default function App() {
               setMobileTab("live");
               setMainView("live");
             }}
+            onOpenResults={() => {
+              setMainView("results");
+              setMobileTab("results");
+            }}
           />
 
           {stream.isOfflineCache && (
-            <div className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
-              <span>
-                <strong>Offline mode:</strong> Showing cached scorecard. Missed balls will replay automatically when you reconnect.
-              </span>
+            <div className="mb-3 rounded-xl border border-[#EDD500]/40 bg-[#EDD500]/10 px-3 py-2 text-xs text-[#EDD500]">
+              <strong>Offline mode:</strong> Showing cached scorecard. Missed balls will replay automatically when you reconnect.
             </div>
           )}
 
           {stream.lastScoredBanner && (
-            <div className="mb-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs font-medium text-emerald-200">
+            <div className="mb-3 rounded-xl border border-[#00A260]/40 bg-[#00A260]/10 px-3 py-2 text-xs font-medium text-[#B6FF2E]">
               🎯 {stream.lastScoredBanner}
             </div>
           )}
 
           {stream.loading && (
-            <div className="space-y-4">
-              <div className="h-60 animate-pulse rounded-2xl bg-slate-900" />
-              <div className="h-64 animate-pulse rounded-2xl bg-slate-900" />
+            <div className="grid gap-4 lg:grid-cols-12">
+              <div className="space-y-4 lg:col-span-8">
+                <div className="h-60 animate-pulse rounded-2xl bg-[#18202A]" />
+                <div className="h-64 animate-pulse rounded-2xl bg-[#18202A]" />
+              </div>
+              <div className="hidden h-96 animate-pulse rounded-2xl bg-[#18202A] lg:col-span-4 lg:block" />
             </div>
           )}
 
           {!stream.loading && stream.error && (
-            <div className="rounded-2xl border border-red-500/30 bg-red-500/10 p-6 text-center">
-              <p className="text-sm font-semibold text-red-200">{stream.error}</p>
+            <div className="rounded-2xl border border-[#FF3B30]/40 bg-[#FF3B30]/10 p-6 text-center">
+              <p className="text-sm font-semibold text-white">{stream.error}</p>
               <button
                 type="button"
                 onClick={() => void stream.refreshSnapshot()}
-                className="mt-3 rounded-xl bg-red-500 px-4 py-2 text-xs font-bold text-white hover:bg-red-400"
+                className="mt-3 rounded-xl bg-[#FF3B30] px-4 py-2 text-xs font-bold text-white"
               >
                 Retry Connection
               </button>
@@ -438,9 +413,13 @@ export default function App() {
           )}
 
           {!stream.loading && stream.match && stream.scorecard && (
-            <div className="space-y-4">
-              {/* Full-width Scoreboard + Match Conditions */}
-              <div className={`space-y-4 ${mobileTab === "live" ? "block" : "hidden lg:block"}`}>
+            <div className="grid gap-4 lg:grid-cols-12">
+              {/* Left Main Broadcast Column (Scoreboard, Toss/Weather/XI, Scorecard & Ball Feed) */}
+              <div
+                className={`space-y-4 lg:col-span-8 ${
+                  mobileTab === "live" ? "block" : "hidden lg:block"
+                }`}
+              >
                 <ScoreboardCard
                   match={stream.match}
                   scorecard={stream.scorecard}
@@ -459,29 +438,30 @@ export default function App() {
                 {user?.role === "admin" && <AdminControls matchId={activeMatchId} />}
 
                 <div className="grid gap-4 xl:grid-cols-12">
-                  <div className="xl:col-span-6">
+                  <div className="xl:col-span-7">
                     <ScorecardTables
                       match={stream.match}
                       scorecard={stream.scorecard}
                       onSelectPlayer={setSelectedPlayer}
                     />
                   </div>
-                  <div className="xl:col-span-6">
+                  <div className="xl:col-span-5">
                     <BallFeed balls={stream.balls} />
                   </div>
                 </div>
               </div>
 
-              {/* Mobile dedicated interactive panel */}
+              {/* Right Column — Prominent, Always-Visible Predict / Chat / Ask AI / Ranks Card */}
               <aside
-                className={`${
+                className={`lg:col-span-4 ${
                   mobileTab !== "live" && mobileTab !== "tables" && mobileTab !== "results"
                     ? "block"
-                    : "hidden"
-                } lg:hidden`}
-                aria-label="Match interactions"
+                    : "hidden lg:block"
+                }`}
+                aria-label="Predictions, Fan Chat, Ask AI and Leaderboard"
               >
-                <div className="mb-3 flex items-center justify-between rounded-xl border border-white/10 bg-[#18202A] px-3 py-2 text-xs">
+                {/* Mobile mini-score strip */}
+                <div className="mb-3 flex items-center justify-between rounded-xl border border-white/10 bg-[#18202A] px-3 py-2 text-xs lg:hidden">
                   <span className="font-semibold text-slate-200">
                     {stream.scorecard.activeInnings.battingTeam}
                   </span>
@@ -489,11 +469,42 @@ export default function App() {
                     {stream.scorecard.runs}/{stream.scorecard.wickets} ({stream.scorecard.overs})
                   </span>
                 </div>
-                <div className="crex-card rounded-2xl p-4">
-                  {mobileTab !== "live" &&
-                    mobileTab !== "tables" &&
-                    mobileTab !== "results" &&
-                    renderInteractivePanel(mobileTab)}
+
+                <div className="crex-card sticky top-[4.5rem] rounded-2xl p-4">
+                  {/* Prominent Desktop Tab Switcher */}
+                  <div
+                    role="tablist"
+                    className="mb-4 hidden grid-cols-4 gap-1 rounded-xl bg-[#0F141A] p-1 lg:grid"
+                  >
+                    {sideTabs.map(({ key, label, Icon }) => (
+                      <button
+                        key={key}
+                        type="button"
+                        role="tab"
+                        aria-selected={desktopTab === key}
+                        onClick={() => setDesktopTab(key)}
+                        className={`inline-flex items-center justify-center gap-1 rounded-lg py-2 text-xs font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00A260] ${
+                          desktopTab === key
+                            ? "bg-[#00A260] text-white shadow-sm shadow-[#00A260]/30"
+                            : "text-slate-400 hover:text-white"
+                        }`}
+                      >
+                        <Icon className="h-3.5 w-3.5" />
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Desktop panel body */}
+                  <div className="hidden lg:block">{renderInteractivePanel(desktopTab)}</div>
+
+                  {/* Mobile panel body */}
+                  <div className="lg:hidden">
+                    {mobileTab !== "live" &&
+                      mobileTab !== "tables" &&
+                      mobileTab !== "results" &&
+                      renderInteractivePanel(mobileTab)}
+                  </div>
                 </div>
               </aside>
             </div>
@@ -501,84 +512,20 @@ export default function App() {
         </div>
       </main>
 
-      {/* Wicket / notification toast */}
+      {/* Wicket / notification toast (tucked cleanly top-right on desktop so it never covers batters!) */}
       {toast && (
         <div
           role="status"
-          className="fixed bottom-20 left-1/2 z-40 w-[92%] max-w-md -translate-x-1/2 rounded-xl border border-[#FF3B30]/60 bg-[#18202A]/95 px-4 py-2.5 text-xs font-semibold text-white shadow-2xl backdrop-blur lg:bottom-6"
+          className="fixed bottom-20 left-1/2 z-40 w-[92%] max-w-md -translate-x-1/2 rounded-xl border border-[#FF3B30]/60 bg-[#18202A]/95 px-4 py-2.5 text-xs font-semibold text-white shadow-2xl backdrop-blur lg:bottom-auto lg:left-auto lg:right-5 lg:top-[4.25rem] lg:translate-x-0"
         >
           {toast}
         </div>
       )}
 
-      {/* Desktop Corner Expanding Match Hub Button */}
-      <FloatingHubButton
-        drawerOpen={drawerOpen}
-        activeTab={desktopTab}
-        hasChatActivity={stream.chatMessages.length > 0}
-        onSelectTab={openHubTab}
-      />
-
-      {/* Desktop Slide-Out Right Drawer (opens from corner Match Hub button) */}
-      {!stream.loading && stream.scorecard && (
-        <>
-          {drawerOpen && (
-            <div
-              className="fixed inset-0 top-14 z-30 hidden bg-black/35 backdrop-blur-[1px] lg:block"
-              onClick={() => setDrawerOpen(false)}
-              aria-hidden="true"
-            />
-          )}
-          <div
-            role="complementary"
-            aria-label={`${desktopTab} panel`}
-            aria-hidden={!drawerOpen}
-            className={`fixed bottom-0 right-0 top-14 z-40 hidden w-[400px] max-w-[95vw] flex-col border-l border-white/10 bg-[#18202A]/98 shadow-2xl shadow-black/75 backdrop-blur-xl transition-transform duration-300 ease-out lg:flex ${
-              drawerOpen ? "translate-x-0" : "pointer-events-none translate-x-[105%]"
-            }`}
-          >
-            <div className="flex items-center justify-between gap-2 border-b border-white/10 px-4 py-3">
-              <div role="tablist" className="grid flex-1 grid-cols-4 gap-1 rounded-xl bg-[#0F141A] p-1">
-                {sideTabs.map(({ key, label, Icon }) => (
-                  <button
-                    key={key}
-                    type="button"
-                    role="tab"
-                    aria-selected={desktopTab === key}
-                    onClick={() => setDesktopTab(key)}
-                    className={`inline-flex items-center justify-center gap-1 rounded-lg py-1.5 text-[11px] font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0057FF] ${
-                      desktopTab === key
-                        ? "bg-[#0057FF] text-white"
-                        : "text-slate-400 hover:text-white"
-                    }`}
-                  >
-                    <Icon className="h-3 w-3" />
-                    <span className="truncate">{label}</span>
-                  </button>
-                ))}
-              </div>
-              <button
-                type="button"
-                onClick={() => setDrawerOpen(false)}
-                aria-label="Close panel"
-                title="Close panel (Esc)"
-                className="shrink-0 rounded-lg border border-slate-700/80 bg-slate-950/80 p-1.5 text-slate-400 transition hover:bg-slate-800 hover:text-white"
-              >
-                <PanelRightClose className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="flex-1 overflow-y-auto p-4 pb-20">
-              {renderInteractivePanel(desktopTab)}
-            </div>
-          </div>
-        </>
-      )}
-
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Primary navigation"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-white/[0.08] bg-[#0F141A]/95 backdrop-blur-md lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-white/[0.08] bg-[#141B23]/95 backdrop-blur-md lg:hidden"
       >
         <div className="grid grid-cols-6">
           {[
