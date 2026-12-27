@@ -29,7 +29,9 @@ const FRANCHISE_CRESTS: Record<string, { bg: string; border: string; text: strin
   JSK: { bg: "bg-yellow-400", border: "border-blue-600", text: "text-slate-950", label: "JSK" },
   PC: { bg: "bg-indigo-600", border: "border-rose-400", text: "text-white", label: "PC" },
   UPW: { bg: "bg-purple-600", border: "border-amber-300", text: "text-amber-200", label: "UPW" },
-  GG: { bg: "bg-amber-500", border: "border-slate-900", text: "text-slate-950", label: "GG" }
+  GG: { bg: "bg-amber-500", border: "border-slate-900", text: "text-slate-950", label: "GG" },
+  DEC: { bg: "bg-slate-700", border: "border-sky-300", text: "text-white", label: "DEC" },
+  RPS: { bg: "bg-fuchsia-700", border: "border-amber-300", text: "text-white", label: "RPS" }
 };
 
 /**
