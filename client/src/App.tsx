@@ -34,6 +34,7 @@ import { SeriesView } from "./components/SeriesView";
 import { StatsCornerView } from "./components/StatsCornerView";
 import { TablesAndRankingsView } from "./components/TablesAndRankingsView";
 import { TeamsView } from "./components/TeamsView";
+import { ThemeMenu } from "./components/ThemeMenu";
 import { useMatchStream } from "./hooks/useMatchStream";
 import { useTheme } from "./hooks/useTheme";
 import { api, clearAuth, getStoredUser } from "./lib/api";
@@ -377,14 +378,14 @@ export default function App() {
           </nav>
 
           {/* Right compact status & auth controls */}
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <span
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 ${connMeta.cls}`}
+              className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-bold ring-1 sm:px-2.5 sm:text-[11px] ${connMeta.cls}`}
             >
               <ConnIcon
                 className={`h-3 w-3 ${stream.connectionState === "connecting" || stream.connectionState === "reconnecting" ? "animate-spin" : ""}`}
               />
-              {connMeta.label}
+              <span className="hidden sm:inline">{connMeta.label}</span>
             </span>
 
             <button
@@ -400,6 +401,11 @@ export default function App() {
             >
               {wicketAlertsEnabled ? <Bell className="h-4 w-4" /> : <BellOff className="h-4 w-4" />}
             </button>
+
+            {/* Mobile/tablet theme switcher (desktop already has Theme inside More ▾) */}
+            <div className="lg:hidden">
+              <ThemeMenu mode={theme.mode} resolved={theme.resolved} onChange={theme.setMode} />
+            </div>
 
             {user ? (
               <div className="flex items-center gap-1.5">
