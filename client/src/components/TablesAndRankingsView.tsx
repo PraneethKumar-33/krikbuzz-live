@@ -2,9 +2,23 @@ import { useEffect, useState } from "react";
 import { ArrowDown, ArrowUp, Calendar, Minus, Table2, Trophy } from "lucide-react";
 import { IPL_CHAMPIONS, IPL_SEASONS, IPL_SEASON_YEARS } from "../data/iplHistory";
 import {
-  LEAGUE_TABLES,
+  BBL_CHAMPIONS,
+  BBL_SEASON_IDS,
+  BBL_SEASONS,
+  SA20_CHAMPIONS,
+  SA20_SEASON_IDS,
+  SA20_SEASONS,
+  WPL_CHAMPIONS,
+  WPL_SEASON_IDS,
+  WPL_SEASONS,
+  WTC_CHAMPIONS,
+  WTC_CYCLE_IDS,
+  WTC_CYCLES,
+  type LeagueChampionRecord,
+  type LeagueSeasonData
+} from "../data/leagueHistory";
+import {
   PLAYER_RANKINGS,
-  WTC_TABLE,
   type RankingCategory,
   type RankingFormat,
   type RankingGender,
@@ -27,26 +41,192 @@ const STANDING_TABS: Array<{ key: StandingKey; label: string }> = [
   { key: "wpl", label: "WPL" }
 ];
 
-function FormDot({ result }: { result: "W" | "L" | "D" }) {
-  const cls =
-    result === "W"
-      ? "bg-[#00A260]/20 text-[#00A260] ring-[#00A260]/40"
-      : result === "L"
-        ? "bg-[#FF3B30]/20 text-[#FF3B30] ring-[#FF3B30]/40"
-        : "bg-slate-700 text-slate-300 ring-slate-600";
+function StatusTag({ tag }: { tag?: "C" | "R" | "Q" }) {
+  if (tag === "C") {
+    return (
+      <span className="rounded bg-[#EDD500] px-1.5 py-0.5 text-[9px] font-black text-[#0F141A]">
+        CHAMP
+      </span>
+    );
+  }
+  if (tag === "R") {
+    return (
+      <span className="rounded bg-[#0057FF]/25 px-1.5 py-0.5 text-[9px] font-bold text-[#3378FF]">
+        RUNNER-UP
+      </span>
+    );
+  }
+  if (tag === "Q") {
+    return (
+      <span className="rounded bg-[#00A260]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#00A260]">
+        Q
+      </span>
+    );
+  }
+  return null;
+}
+
+function LeagueSeasonTable({
+  season,
+  showBonusPoints
+}: {
+  season: LeagueSeasonData;
+  showBonusPoints?: boolean;
+}) {
   return (
-    <span
-      className={`inline-flex h-5 w-5 items-center justify-center rounded-md text-[9px] font-bold ring-1 ${cls}`}
-    >
-      {result}
-    </span>
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#EDD500]/35 bg-[#EDD500]/[0.07] px-3.5 py-2.5 text-xs">
+        <div className="flex flex-wrap items-center gap-2">
+          <Trophy className="h-4 w-4 shrink-0 text-[#EDD500]" />
+          <span className="font-bold text-white">{season.label} Champion:</span>
+          <span className="inline-flex items-center gap-1.5 font-extrabold text-[#EDD500]">
+            <TeamFlag shortName={season.championShort} size="sm" />
+            {season.champion}
+          </span>
+          <span className="text-slate-400">· Runner-up:</span>
+          <span className="inline-flex items-center gap-1.5 font-semibold text-slate-200">
+            <TeamFlag shortName={season.runnerUpShort} size="sm" />
+            {season.runnerUp}
+          </span>
+        </div>
+        <span className="text-[11px] text-slate-300">{season.finalSummary}</span>
+      </div>
+
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[600px] text-left text-xs">
+          <thead className="border-b border-white/10 text-[10px] uppercase tracking-wider text-slate-400">
+            <tr>
+              <th className="py-2.5 pr-2">#</th>
+              <th className="py-2.5 pr-3">Team</th>
+              <th className="px-2 py-2.5 text-right">M</th>
+              <th className="px-2 py-2.5 text-right">W</th>
+              <th className="px-2 py-2.5 text-right">L</th>
+              <th className="px-2 py-2.5 text-right">NR</th>
+              {showBonusPoints && <th className="px-2 py-2.5 text-right">BP</th>}
+              <th className="px-2 py-2.5 text-right">NRR</th>
+              <th className="pl-2 py-2.5 text-right">PTS</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-white/[0.06]">
+            {season.rows.map((row) => (
+              <tr
+                key={`${season.id}-${row.short}`}
+                className={row.qualified ? "bg-[#00A260]/[0.06]" : "hover:bg-white/[0.03]"}
+              >
+                <td className="tabular py-3 pr-2 font-bold text-slate-400">{row.rank}</td>
+                <td className="py-3 pr-3">
+                  <span className="inline-flex items-center gap-2.5 font-semibold text-white">
+                    <TeamFlag shortName={row.short} size="md" />
+                    <span>{row.team}</span>
+                    <StatusTag tag={row.tag} />
+                  </span>
+                </td>
+                <td className="tabular px-2 py-3 text-right text-slate-300">{row.matches}</td>
+                <td className="tabular px-2 py-3 text-right font-semibold text-[#00A260]">{row.won}</td>
+                <td className="tabular px-2 py-3 text-right text-[#FF3B30]">{row.lost}</td>
+                <td className="tabular px-2 py-3 text-right text-slate-400">{row.nr}</td>
+                {showBonusPoints && (
+                  <td className="tabular px-2 py-3 text-right text-slate-300">{row.bp ?? 0}</td>
+                )}
+                <td
+                  className={`tabular px-2 py-3 text-right font-mono text-[11px] ${
+                    row.nrr.startsWith("+") ? "text-[#00A260]" : "text-[#FF3B30]"
+                  }`}
+                >
+                  {row.nrr}
+                </td>
+                <td className="tabular pl-2 py-3 text-right text-sm font-extrabold text-white">
+                  {row.points}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+function ChampionsGrid({
+  title,
+  subtitle,
+  records,
+  availableIds,
+  activeId,
+  onSelect
+}: {
+  title: string;
+  subtitle: string;
+  records: LeagueChampionRecord[];
+  availableIds: Set<string>;
+  activeId: string;
+  onSelect: (id: string) => void;
+}) {
+  return (
+    <div className="crex-card rounded-2xl p-4 sm:p-5 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="flex items-center gap-2 text-sm font-extrabold text-white">
+          <Trophy className="h-4 w-4 text-[#EDD500]" />
+          {title}
+        </h2>
+        <span className="text-[11px] text-slate-400">{subtitle}</span>
+      </div>
+
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {records.map((item) => {
+          const hasTable = availableIds.has(item.seasonId);
+          const active = hasTable && activeId === item.seasonId;
+          return (
+            <button
+              key={item.seasonId}
+              type="button"
+              disabled={!hasTable}
+              onClick={() => hasTable && onSelect(item.seasonId)}
+              className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-xs transition ${
+                active
+                  ? "border-[#00A260] bg-[#00A260]/15"
+                  : hasTable
+                    ? "border-white/[0.08] bg-[#0F141A] hover:border-[#0057FF]/60"
+                    : "border-white/[0.05] bg-[#0F141A]/60 opacity-85 cursor-default"
+              }`}
+            >
+              <span className="min-w-0">
+                <span className="flex items-center gap-1.5">
+                  <span className="font-mono text-[11px] font-bold text-[#EDD500]">
+                    {item.yearText}
+                  </span>
+                  <TeamFlag shortName={item.championShort} size="sm" />
+                  <span className="truncate font-bold text-white">{item.champion}</span>
+                </span>
+                <span className="mt-0.5 flex items-center gap-1 truncate text-[10px] text-slate-400">
+                  <span>Runner-up:</span>
+                  <TeamFlag shortName={item.runnerUpShort} size="sm" />
+                  <span className="truncate">{item.runnerUp}</span>
+                </span>
+              </span>
+              {hasTable && (
+                <span className="shrink-0 rounded bg-[#0057FF]/15 px-1.5 py-0.5 text-[9px] font-bold text-[#3378FF]">
+                  Table
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 
 export function TablesAndRankingsView({ initialSection = "tables", onSelectPlayer }: Props) {
   const [section, setSection] = useState<"tables" | "rankings">(initialSection);
   const [standingKey, setStandingKey] = useState<StandingKey>("ipl");
+
+  const [wtcCycle, setWtcCycle] = useState<string>(WTC_CYCLE_IDS[0]);
   const [iplYear, setIplYear] = useState<number>(IPL_SEASON_YEARS[0]);
+  const [bblSeason, setBblSeason] = useState<string>(BBL_SEASON_IDS[0]);
+  const [sa20Year, setSa20Year] = useState<string>(SA20_SEASON_IDS[0]);
+  const [wplYear, setWplYear] = useState<string>(WPL_SEASON_IDS[0]);
+
   const [gender, setGender] = useState<RankingGender>("men");
   const [format, setFormat] = useState<RankingFormat>("test");
   const [category, setCategory] = useState<RankingCategory>("batting");
@@ -57,7 +237,52 @@ export function TablesAndRankingsView({ initialSection = "tables", onSelectPlaye
 
   const rankingRows = PLAYER_RANKINGS[gender][format][category];
   const maxRating = Math.max(100, ...rankingRows.map((r) => r.rating));
+
+  const activeWtc = WTC_CYCLES[wtcCycle];
   const activeIpl = IPL_SEASONS[iplYear];
+  const activeBbl = BBL_SEASONS[bblSeason];
+  const activeSa20 = SA20_SEASONS[sa20Year];
+  const activeWpl = WPL_SEASONS[wplYear];
+
+  const iplChampionRecords: LeagueChampionRecord[] = IPL_CHAMPIONS.map((item) => ({
+    seasonId: String(item.year),
+    label: String(item.year),
+    yearText: String(item.year),
+    champion: item.champion,
+    championShort: item.championShort,
+    runnerUp: item.runnerUp,
+    runnerUpShort: item.runnerUpShort
+  }));
+
+  const seasonOptions =
+    standingKey === "wtc"
+      ? WTC_CYCLE_IDS.map((id) => ({ value: id, label: WTC_CYCLES[id].label }))
+      : standingKey === "ipl"
+        ? IPL_SEASON_YEARS.map((y) => ({ value: String(y), label: `IPL ${y}` }))
+        : standingKey === "bbl"
+          ? BBL_SEASON_IDS.map((id) => ({ value: id, label: BBL_SEASONS[id].label }))
+          : standingKey === "sa20"
+            ? SA20_SEASON_IDS.map((id) => ({ value: id, label: SA20_SEASONS[id].label }))
+            : WPL_SEASON_IDS.map((id) => ({ value: id, label: WPL_SEASONS[id].label }));
+
+  const selectedSeasonValue =
+    standingKey === "wtc"
+      ? wtcCycle
+      : standingKey === "ipl"
+        ? String(iplYear)
+        : standingKey === "bbl"
+          ? bblSeason
+          : standingKey === "sa20"
+            ? sa20Year
+            : wplYear;
+
+  const handleSeasonChange = (value: string) => {
+    if (standingKey === "wtc") setWtcCycle(value);
+    else if (standingKey === "ipl") setIplYear(Number(value));
+    else if (standingKey === "bbl") setBblSeason(value);
+    else if (standingKey === "sa20") setSa20Year(value);
+    else setWplYear(value);
+  };
 
   return (
     <section aria-label="Points tables and international player rankings" className="space-y-4">
@@ -79,7 +304,7 @@ export function TablesAndRankingsView({ initialSection = "tables", onSelectPlaye
           </h1>
           <p className="mt-0.5 text-xs text-slate-400">
             {section === "tables"
-              ? "Verified season-by-season IPL tables (2019–2026), IPL Champions (2008–2026), WTC, BBL, SA20 & WPL."
+              ? "Season-by-season official final standings & champions for WTC, IPL, BBL, SA20 & WPL."
               : "Men's & Women's rankings across Test, ODI & T20I formats."}
           </p>
         </div>
@@ -107,8 +332,10 @@ export function TablesAndRankingsView({ initialSection = "tables", onSelectPlaye
         </div>
 
         <span className="hidden rounded-lg bg-[#18202A] px-2.5 py-1 text-[11px] text-slate-400 ring-1 ring-white/10 sm:inline-block">
-          {section === "tables" && standingKey === "ipl"
-            ? "Official Final Standings · Verified"
+          {section === "tables"
+            ? standingKey === "wtc" && activeWtc.status === "live"
+              ? "Dec 2026 Snapshot · In Progress"
+              : "Official Final Standings · Verified"
             : "All Formats · Snapshot"}
         </span>
       </div>
@@ -135,69 +362,65 @@ export function TablesAndRankingsView({ initialSection = "tables", onSelectPlaye
                 ))}
               </div>
 
-              {/* IPL Year Selector dropdown + quick pills */}
-              {standingKey === "ipl" && (
-                <div className="flex items-center gap-2">
-                  <Calendar className="h-4 w-4 text-[#EDD500]" />
-                  <label htmlFor="ipl-year-select" className="text-xs font-semibold text-slate-400">
-                    Season:
-                  </label>
-                  <select
-                    id="ipl-year-select"
-                    value={iplYear}
-                    onChange={(e) => setIplYear(Number(e.target.value))}
-                    className="rounded-xl border border-white/15 bg-[#0F141A] px-3 py-1.5 text-xs font-bold text-white focus:border-[#0057FF] focus:outline-none focus:ring-1 focus:ring-[#0057FF]"
-                  >
-                    {IPL_SEASON_YEARS.map((y) => (
-                      <option key={y} value={y}>
-                        IPL {y}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
+              {/* Single unified Season / Cycle dropdown across ALL leagues */}
+              <div className="flex items-center gap-2">
+                <Calendar className="h-4 w-4 text-[#EDD500]" />
+                <label htmlFor="league-season-select" className="text-xs font-semibold text-slate-400">
+                  {standingKey === "wtc" ? "Cycle:" : "Season:"}
+                </label>
+                <select
+                  id="league-season-select"
+                  value={selectedSeasonValue}
+                  onChange={(e) => handleSeasonChange(e.target.value)}
+                  className="rounded-xl border border-white/15 bg-[#0F141A] px-3 py-1.5 text-xs font-bold text-white focus:border-[#0057FF] focus:outline-none focus:ring-1 focus:ring-[#0057FF]"
+                >
+                  {seasonOptions.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
 
-            {/* IPL Year-by-Year Official Table */}
-            {standingKey === "ipl" && activeIpl && (
-              <>
-                {/* Season quick-year pills */}
-                <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-                  {IPL_SEASON_YEARS.map((y) => (
-                    <button
-                      key={y}
-                      type="button"
-                      onClick={() => setIplYear(y)}
-                      className={`shrink-0 rounded-lg px-3 py-1 text-xs font-bold transition ${
-                        iplYear === y
-                          ? "bg-[#00A260] text-white shadow-sm shadow-[#00A260]/30"
-                          : "bg-[#0F141A] text-slate-400 ring-1 ring-white/10 hover:text-white"
-                      }`}
-                    >
-                      {y}
-                    </button>
-                  ))}
-                </div>
-
-                {/* Season Champion Banner */}
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#EDD500]/35 bg-[#EDD500]/[0.07] px-3.5 py-2.5 text-xs">
+            {/* WTC Cycle Table */}
+            {standingKey === "wtc" && activeWtc && (
+              <div className="space-y-4">
+                <div
+                  className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs ${
+                    activeWtc.status === "completed"
+                      ? "border-[#EDD500]/35 bg-[#EDD500]/[0.07]"
+                      : "border-[#00A260]/35 bg-[#00A260]/[0.07]"
+                  }`}
+                >
                   <div className="flex flex-wrap items-center gap-2">
-                    <Trophy className="h-4 w-4 shrink-0 text-[#EDD500]" />
-                    <span className="font-bold text-white">IPL {activeIpl.year} Champion:</span>
-                    <span className="inline-flex items-center gap-1.5 font-extrabold text-[#EDD500]">
-                      <TeamFlag shortName={activeIpl.championShort} size="sm" />
-                      {activeIpl.champion}
-                    </span>
-                    <span className="text-slate-400">· Runner-up:</span>
-                    <span className="inline-flex items-center gap-1.5 font-semibold text-slate-200">
-                      <TeamFlag shortName={activeIpl.runnerUpShort} size="sm" />
-                      {activeIpl.runnerUp}
-                    </span>
+                    <Trophy
+                      className={`h-4 w-4 shrink-0 ${
+                        activeWtc.status === "completed" ? "text-[#EDD500]" : "text-[#00A260]"
+                      }`}
+                    />
+                    {activeWtc.status === "completed" && activeWtc.champion && activeWtc.runnerUp ? (
+                      <>
+                        <span className="font-bold text-white">{activeWtc.label} Champion:</span>
+                        <span className="inline-flex items-center gap-1.5 font-extrabold text-[#EDD500]">
+                          <TeamFlag shortName={activeWtc.championShort!} size="sm" />
+                          {activeWtc.champion}
+                        </span>
+                        <span className="text-slate-400">· Runner-up:</span>
+                        <span className="inline-flex items-center gap-1.5 font-semibold text-slate-200">
+                          <TeamFlag shortName={activeWtc.runnerUpShort!} size="sm" />
+                          {activeWtc.runnerUp}
+                        </span>
+                      </>
+                    ) : (
+                      <span className="font-bold text-white">
+                        {activeWtc.label} · Current Standings
+                      </span>
+                    )}
                   </div>
-                  <span className="text-[11px] text-slate-300">{activeIpl.finalSummary}</span>
+                  <span className="text-[11px] text-slate-300">{activeWtc.finalSummary}</span>
                 </div>
 
-                {/* Verified Season Table */}
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[600px] text-left text-xs">
                     <thead className="border-b border-white/10 text-[10px] uppercase tracking-wider text-slate-400">
@@ -207,93 +430,15 @@ export function TablesAndRankingsView({ initialSection = "tables", onSelectPlaye
                         <th className="px-2 py-2.5 text-right">M</th>
                         <th className="px-2 py-2.5 text-right">W</th>
                         <th className="px-2 py-2.5 text-right">L</th>
-                        <th className="px-2 py-2.5 text-right">NR</th>
-                        <th className="px-2 py-2.5 text-right">NRR</th>
-                        <th className="pl-2 py-2.5 text-right">PTS</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-white/[0.06]">
-                      {activeIpl.rows.map((row) => (
-                        <tr
-                          key={`${activeIpl.year}-${row.short}`}
-                          className={
-                            row.qualified ? "bg-[#00A260]/[0.06]" : "hover:bg-white/[0.03]"
-                          }
-                        >
-                          <td className="tabular py-3 pr-2 font-bold text-slate-400">{row.rank}</td>
-                          <td className="py-3 pr-3">
-                            <span className="inline-flex items-center gap-2.5 font-semibold text-white">
-                              <TeamFlag shortName={row.short} size="md" />
-                              <span>{row.team}</span>
-                              {row.tag === "C" && (
-                                <span className="rounded bg-[#EDD500] px-1.5 py-0.5 text-[9px] font-black text-[#0F141A]">
-                                  CHAMP
-                                </span>
-                              )}
-                              {row.tag === "R" && (
-                                <span className="rounded bg-[#0057FF]/25 px-1.5 py-0.5 text-[9px] font-bold text-[#3378FF]">
-                                  RUNNER-UP
-                                </span>
-                              )}
-                              {row.tag === "Q" && (
-                                <span className="rounded bg-[#00A260]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#00A260]">
-                                  Q
-                                </span>
-                              )}
-                            </span>
-                          </td>
-                          <td className="tabular px-2 py-3 text-right text-slate-300">{row.matches}</td>
-                          <td className="tabular px-2 py-3 text-right font-semibold text-[#00A260]">{row.won}</td>
-                          <td className="tabular px-2 py-3 text-right text-[#FF3B30]">{row.lost}</td>
-                          <td className="tabular px-2 py-3 text-right text-slate-400">{row.nr}</td>
-                          <td
-                            className={`tabular px-2 py-3 text-right font-mono text-[11px] ${
-                              row.nrr.startsWith("+") ? "text-[#00A260]" : "text-[#FF3B30]"
-                            }`}
-                          >
-                            {row.nrr}
-                          </td>
-                          <td className="tabular pl-2 py-3 text-right text-sm font-extrabold text-white">
-                            {row.points}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </>
-            )}
-
-            {/* WTC Table */}
-            {standingKey === "wtc" && (
-              <>
-                <div>
-                  <h2 className="text-base font-extrabold text-white">
-                    ICC World Test Championship Standings
-                  </h2>
-                  <p className="text-xs text-slate-400">
-                    Top 2 teams qualify for the WTC Final · Ranked by Points Percentage (PCT%)
-                  </p>
-                </div>
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[620px] text-left text-xs">
-                    <thead className="border-b border-white/10 text-[10px] uppercase tracking-wider text-slate-400">
-                      <tr>
-                        <th className="py-2.5 pr-2">#</th>
-                        <th className="py-2.5 pr-3">Team</th>
-                        <th className="px-2 py-2.5 text-right">M</th>
-                        <th className="px-2 py-2.5 text-right">W</th>
-                        <th className="px-2 py-2.5 text-right">L</th>
                         <th className="px-2 py-2.5 text-right">D</th>
                         <th className="px-2 py-2.5 text-right">PTS</th>
-                        <th className="px-2 py-2.5 text-right">PCT%</th>
-                        <th className="pl-3 py-2.5 text-right">Form</th>
+                        <th className="pl-2 py-2.5 text-right">PCT%</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-white/[0.06]">
-                      {WTC_TABLE.map((row) => (
+                      {activeWtc.rows.map((row) => (
                         <tr
-                          key={row.short}
+                          key={`${activeWtc.id}-${row.short}`}
                           className={row.rank <= 2 ? "bg-[#00A260]/[0.06]" : "hover:bg-white/[0.03]"}
                         >
                           <td className="tabular py-3 pr-2 font-bold text-slate-400">{row.rank}</td>
@@ -301,10 +446,12 @@ export function TablesAndRankingsView({ initialSection = "tables", onSelectPlaye
                             <span className="inline-flex items-center gap-2.5 font-semibold text-white">
                               <TeamFlag shortName={row.short} size="md" />
                               <span>{row.team}</span>
-                              {row.rank <= 2 && (
+                              {activeWtc.status === "live" && row.rank <= 2 ? (
                                 <span className="rounded bg-[#00A260]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#00A260]">
                                   FINAL
                                 </span>
+                              ) : (
+                                <StatusTag tag={row.tag} />
                               )}
                             </span>
                           </td>
@@ -313,156 +460,137 @@ export function TablesAndRankingsView({ initialSection = "tables", onSelectPlaye
                           <td className="tabular px-2 py-3 text-right text-[#FF3B30]">{row.lost}</td>
                           <td className="tabular px-2 py-3 text-right text-slate-400">{row.drawn}</td>
                           <td className="tabular px-2 py-3 text-right text-slate-200">{row.points}</td>
-                          <td className="tabular px-2 py-3 text-right font-extrabold text-[#EDD500]">
+                          <td className="tabular pl-2 py-3 text-right font-extrabold text-[#EDD500]">
                             {row.pct.toFixed(2)}%
-                          </td>
-                          <td className="pl-3 py-3 text-right">
-                            <div className="inline-flex gap-1">
-                              {row.form.map((f, i) => (
-                                <FormDot key={i} result={f} />
-                              ))}
-                            </div>
                           </td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
-              </>
+              </div>
             )}
 
-            {/* BBL / SA20 / WPL Tables */}
-            {standingKey !== "wtc" && standingKey !== "ipl" && (() => {
-              const league = LEAGUE_TABLES[standingKey];
-              return (
-                <>
-                  <div>
-                    <h2 className="text-base font-extrabold text-white">{league.title}</h2>
-                    <p className="text-xs text-slate-400">{league.subtitle}</p>
-                  </div>
-                  <div className="overflow-x-auto">
-                    <table className="w-full min-w-[620px] text-left text-xs">
-                      <thead className="border-b border-white/10 text-[10px] uppercase tracking-wider text-slate-400">
-                        <tr>
-                          <th className="py-2.5 pr-2">#</th>
-                          <th className="py-2.5 pr-3">Team</th>
-                          <th className="px-2 py-2.5 text-right">M</th>
-                          <th className="px-2 py-2.5 text-right">W</th>
-                          <th className="px-2 py-2.5 text-right">L</th>
-                          <th className="px-2 py-2.5 text-right">NR</th>
-                          <th className="px-2 py-2.5 text-right">NRR</th>
-                          <th className="px-2 py-2.5 text-right">PTS</th>
-                          <th className="pl-3 py-2.5 text-right">Form</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-white/[0.06]">
-                        {league.rows.map((row) => (
-                          <tr
-                            key={row.short}
-                            className={
-                              row.rank <= league.qualifyTop
-                                ? "bg-[#00A260]/[0.06]"
-                                : "hover:bg-white/[0.03]"
-                            }
-                          >
-                            <td className="tabular py-3 pr-2 font-bold text-slate-400">
-                              {row.rank}
-                            </td>
-                            <td className="py-3 pr-3">
-                              <span className="inline-flex items-center gap-2.5 font-semibold text-white">
-                                <TeamFlag shortName={row.short} size="md" />
-                                <span>{row.team}</span>
-                                {row.qualified && (
-                                  <span className="rounded bg-[#00A260]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#00A260]">
-                                    Q
-                                  </span>
-                                )}
-                              </span>
-                            </td>
-                            <td className="tabular px-2 py-3 text-right text-slate-300">{row.matches}</td>
-                            <td className="tabular px-2 py-3 text-right font-semibold text-[#00A260]">{row.won}</td>
-                            <td className="tabular px-2 py-3 text-right text-[#FF3B30]">{row.lost}</td>
-                            <td className="tabular px-2 py-3 text-right text-slate-400">{row.nr}</td>
-                            <td
-                              className={`tabular px-2 py-3 text-right font-mono text-[11px] ${
-                                row.nrr.startsWith("+") ? "text-[#00A260]" : "text-[#FF3B30]"
-                              }`}
-                            >
-                              {row.nrr}
-                            </td>
-                            <td className="tabular px-2 py-3 text-right text-sm font-extrabold text-white">
-                              {row.points}
-                            </td>
-                            <td className="pl-3 py-3 text-right">
-                              <div className="inline-flex gap-1">
-                                {row.form.map((f, i) => (
-                                  <FormDot key={i} result={f} />
-                                ))}
-                              </div>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </>
-              );
-            })()}
+            {/* IPL Year-by-Year Table */}
+            {standingKey === "ipl" && activeIpl && (
+              <LeagueSeasonTable
+                season={{
+                  id: String(activeIpl.year),
+                  label: `IPL ${activeIpl.year}`,
+                  champion: activeIpl.champion,
+                  championShort: activeIpl.championShort,
+                  runnerUp: activeIpl.runnerUp,
+                  runnerUpShort: activeIpl.runnerUpShort,
+                  finalSummary: activeIpl.finalSummary,
+                  rows: activeIpl.rows
+                }}
+              />
+            )}
+
+            {/* BBL Season-by-Season Table */}
+            {standingKey === "bbl" && activeBbl && <LeagueSeasonTable season={activeBbl} />}
+
+            {/* SA20 Season-by-Season Table (with Bonus Points) */}
+            {standingKey === "sa20" && activeSa20 && (
+              <LeagueSeasonTable season={activeSa20} showBonusPoints />
+            )}
+
+            {/* WPL Season-by-Season Table */}
+            {standingKey === "wpl" && activeWpl && <LeagueSeasonTable season={activeWpl} />}
           </div>
 
-          {/* Complete IPL Champions & Runners-Up Roll of Honour (2008–2026) */}
-          {standingKey === "ipl" && (
+          {/* League-specific Champions & Runners-Up Roll of Honour */}
+          {standingKey === "wtc" && (
             <div className="crex-card rounded-2xl p-4 sm:p-5 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="flex items-center gap-2 text-sm font-extrabold text-white">
                   <Trophy className="h-4 w-4 text-[#EDD500]" />
-                  IPL Champions &amp; Runners-Up (2008–2026)
+                  ICC WTC Champions (2019–2025)
                 </h2>
                 <span className="text-[11px] text-slate-400">
-                  19 seasons · Click 2019–2026 to jump to table
+                  3 completed cycles · Click to view final table
                 </span>
               </div>
-
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {IPL_CHAMPIONS.map((item) => {
-                  const hasTable = Boolean(IPL_SEASONS[item.year]);
-                  const active = hasTable && iplYear === item.year;
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                {WTC_CHAMPIONS.map((item) => {
+                  const active = wtcCycle === item.cycle;
                   return (
                     <button
-                      key={item.year}
+                      key={item.cycle}
                       type="button"
-                      disabled={!hasTable}
-                      onClick={() => hasTable && setIplYear(item.year)}
-                      className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-xs transition ${
+                      onClick={() => setWtcCycle(item.cycle)}
+                      className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left text-xs transition ${
                         active
                           ? "border-[#00A260] bg-[#00A260]/15"
-                          : hasTable
-                            ? "border-white/[0.08] bg-[#0F141A] hover:border-[#0057FF]/60"
-                            : "border-white/[0.05] bg-[#0F141A]/60 opacity-85 cursor-default"
+                          : "border-white/[0.08] bg-[#0F141A] hover:border-[#0057FF]/60"
                       }`}
                     >
                       <span className="min-w-0">
                         <span className="flex items-center gap-1.5">
                           <span className="font-mono text-[11px] font-bold text-[#EDD500]">
-                            {item.year}
+                            {item.cycle}
                           </span>
                           <TeamFlag shortName={item.championShort} size="sm" />
                           <span className="truncate font-bold text-white">{item.champion}</span>
                         </span>
-                        <span className="mt-0.5 block truncate text-[10px] text-slate-400">
-                          Runner-up: {item.runnerUp}
+                        <span className="mt-0.5 flex items-center gap-1 truncate text-[10px] text-slate-400">
+                          <span>vs</span>
+                          <TeamFlag shortName={item.runnerUpShort} size="sm" />
+                          <span className="truncate">{item.runnerUp} · {item.summary}</span>
                         </span>
                       </span>
-                      {hasTable && (
-                        <span className="shrink-0 rounded bg-[#0057FF]/15 px-1.5 py-0.5 text-[9px] font-bold text-[#3378FF]">
-                          Table
-                        </span>
-                      )}
+                      <span className="shrink-0 rounded bg-[#0057FF]/15 px-1.5 py-0.5 text-[9px] font-bold text-[#3378FF]">
+                        Table
+                      </span>
                     </button>
                   );
                 })}
               </div>
             </div>
+          )}
+
+          {standingKey === "ipl" && (
+            <ChampionsGrid
+              title="IPL Champions & Runners-Up (2008–2026)"
+              subtitle="19 seasons · Click 2019–2026 to jump to table"
+              records={iplChampionRecords}
+              availableIds={new Set(IPL_SEASON_YEARS.map(String))}
+              activeId={String(iplYear)}
+              onSelect={(id) => setIplYear(Number(id))}
+            />
+          )}
+
+          {standingKey === "bbl" && (
+            <ChampionsGrid
+              title="BBL Champions & Runners-Up (2011–2026)"
+              subtitle="15 seasons · Click BBL|12–BBL|15 to jump to table"
+              records={BBL_CHAMPIONS}
+              availableIds={new Set(BBL_SEASON_IDS)}
+              activeId={bblSeason}
+              onSelect={setBblSeason}
+            />
+          )}
+
+          {standingKey === "sa20" && (
+            <ChampionsGrid
+              title="SA20 Champions & Runners-Up (2023–2026)"
+              subtitle="All 4 seasons · Click any season to jump to table"
+              records={SA20_CHAMPIONS}
+              availableIds={new Set(SA20_SEASON_IDS)}
+              activeId={sa20Year}
+              onSelect={setSa20Year}
+            />
+          )}
+
+          {standingKey === "wpl" && (
+            <ChampionsGrid
+              title="WPL Champions & Runners-Up (2023–2026)"
+              subtitle="All 4 seasons · Click any season to jump to table"
+              records={WPL_CHAMPIONS}
+              availableIds={new Set(WPL_SEASON_IDS)}
+              activeId={wplYear}
+              onSelect={setWplYear}
+            />
           )}
         </div>
       )}
