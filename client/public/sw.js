@@ -1,5 +1,5 @@
-const CACHE_NAME = "krikbuzz-shell-v1";
-const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icon.svg"];
+const CACHE_NAME = "krikbuzz-shell-v2";
+const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icon.svg", "/icon.svg?v=2"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -54,14 +54,47 @@ self.addEventListener("fetch", (event) => {
   );
 });
 
+// Support future background Web Push payloads in the OS notification bar
+self.addEventListener("push", (event) => {
+  let payload = {
+    title: "Krikbuzz Live",
+    body: "Live match update!",
+    tag: "krikbuzz-push",
+    url: "/"
+  };
+  try {
+    if (event.data) {
+      payload = { ...payload, ...event.data.json() };
+    }
+  } catch {
+    if (event.data) {
+      payload.body = event.data.text();
+    }
+  }
+  event.waitUntil(
+    self.registration.showNotification(payload.title, {
+      body: payload.body,
+      icon: "/icon.svg?v=2",
+      badge: "/icon.svg?v=2",
+      tag: payload.tag,
+      renotify: true,
+      vibrate: [200, 100, 200],
+      data: { url: payload.url || "/" }
+    })
+  );
+});
+
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
+  const targetUrl = (event.notification.data && event.notification.data.url) || "/";
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
       for (const client of clients) {
-        if ("focus" in client) return client.focus();
+        if ("focus" in client) {
+          return client.focus();
+        }
       }
-      return self.clients.openWindow("/");
+      return self.clients.openWindow(targetUrl);
     })
   );
 });

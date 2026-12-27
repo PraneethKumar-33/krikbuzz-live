@@ -96,31 +96,63 @@ export default function App() {
     }, 4500);
   }, []);
 
+  const sendSystemNotification = useCallback(
+    async (title: string, body: string, tag: string) => {
+      if (!("Notification" in window) || Notification.permission !== "granted") return;
+
+      const options: NotificationOptions & { vibrate?: number[]; renotify?: boolean } = {
+        body,
+        icon: "/icon.svg?v=2",
+        badge: "/icon.svg?v=2",
+        tag,
+        renotify: true,
+        vibrate: [200, 100, 200],
+        data: { url: window.location.pathname || "/" }
+      };
+
+      // Prefer Service Worker registration (required for Android notification bar & reliable OS tray).
+      // Guard with a short timeout so desktop Windows Action Center always fires via Notification API fallback.
+      if ("serviceWorker" in navigator) {
+        try {
+          const reg = await Promise.race([
+            navigator.serviceWorker.ready,
+            new Promise<null>((resolve) => window.setTimeout(() => resolve(null), 600))
+          ]);
+          if (reg && reg.active) {
+            await reg.showNotification(title, options);
+            return;
+          }
+        } catch {
+          // Fall through to standard Notification API below
+        }
+      }
+
+      try {
+        const n = new Notification(title, {
+          body,
+          icon: "/icon.svg?v=2",
+          tag
+        });
+        n.onclick = () => {
+          window.focus();
+          n.close();
+        };
+      } catch {
+        // Browser may restrict constructor outside SW on mobile; handled above when SW active
+      }
+    },
+    []
+  );
+
   const handleWicket = useCallback(
     (ball: Ball) => {
       const body = `${ball.dismissedBatter || ball.batter} out (${(ball.wicketType || "out").replace(/_/g, " ")}) · ${ball.battingTeam} ${ball.scoreAfter}/${ball.wicketsAfter} (${ball.oversDisplay})`;
       showToast(`WICKET! ${body}`);
 
-      if (!wicketAlertsEnabled || !("Notification" in window)) return;
-      if (Notification.permission === "granted") {
-        if ("serviceWorker" in navigator) {
-          navigator.serviceWorker.ready
-            .then((reg) =>
-              reg.showNotification("WICKET! — Krikbuzz Live", {
-                body,
-                icon: "/icon.svg?v=2",
-                tag: `wicket-${ball.seq}`
-              })
-            )
-            .catch(() => {
-              new Notification("WICKET! — Krikbuzz Live", { body, icon: "/icon.svg?v=2" });
-            });
-        } else {
-          new Notification("WICKET! — Krikbuzz Live", { body, icon: "/icon.svg?v=2" });
-        }
-      }
+      if (!wicketAlertsEnabled) return;
+      void sendSystemNotification("WICKET! — Krikbuzz Live", body, `wicket-${ball.matchId}-${ball.seq}`);
     },
-    [wicketAlertsEnabled, showToast]
+    [wicketAlertsEnabled, showToast, sendSystemNotification]
   );
 
   const stream = useMatchStream(activeMatchId, handleWicket);
@@ -156,6 +188,20 @@ export default function App() {
     }
   }, []);
 
+  // Also fire an OS notification-bar alert on match result / innings break
+  const lastResultKeyRef = useRef<string>("");
+  useEffect(() => {
+    if (!wicketAlertsEnabled || !stream.match || !stream.scorecard) return;
+    const key = `${stream.match.id}:${stream.match.loopNumber}:${stream.scorecard.resultText || ""}`;
+    if (!stream.scorecard.resultText || lastResultKeyRef.current === key) return;
+    lastResultKeyRef.current = key;
+    void sendSystemNotification(
+      "Match Update — Krikbuzz Live",
+      stream.scorecard.resultText,
+      `result-${stream.match.id}-${stream.match.loopNumber}`
+    );
+  }, [wicketAlertsEnabled, stream.match, stream.scorecard, sendSystemNotification]);
+
   const toggleWicketAlerts = async () => {
     if (!("Notification" in window)) {
       showToast("Browser notifications are not supported here (in-app wicket alerts stay active).");
@@ -164,16 +210,24 @@ export default function App() {
     if (wicketAlertsEnabled) {
       setWicketAlertsEnabled(false);
       localStorage.setItem("krikbuzz_wicket_alerts", "0");
-      showToast("Wicket push notifications muted.");
+      showToast("System notification alerts muted.");
       return;
     }
-    const perm = await Notification.requestPermission();
+    const perm =
+      Notification.permission === "granted"
+        ? "granted"
+        : await Notification.requestPermission();
     if (perm === "granted") {
       setWicketAlertsEnabled(true);
       localStorage.setItem("krikbuzz_wicket_alerts", "1");
-      showToast("Wicket push notifications enabled!");
+      showToast("Notification bar alerts ON! Sent a test notification.");
+      void sendSystemNotification(
+        "Alerts Enabled — Krikbuzz Live",
+        "You'll now receive wicket & match result alerts right in your notification bar.",
+        "krikbuzz-alerts-enabled"
+      );
     } else {
-      showToast("Notification permission denied. You'll still get in-app alerts.");
+      showToast("Notification permission blocked. Allow notifications in browser site settings to get OS bar alerts.");
     }
   };
 
