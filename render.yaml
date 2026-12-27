@@ -36,3 +36,5 @@ services:
         value: fan@krikbuzz.live
       - key: DEMO_FAN_PASSWORD
         sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false # Optional Google OAuth 2.0 Web Client ID for "Continue with Google"
