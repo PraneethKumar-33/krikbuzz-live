@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ArrowDown, ArrowUp, Calendar, Minus, Table2, Trophy } from "lucide-react";
 import { IPL_CHAMPIONS, IPL_SEASONS, IPL_SEASON_YEARS } from "../data/iplHistory";
 import {
@@ -218,7 +218,7 @@ function ChampionsGrid({
 }
 
 export function TablesAndRankingsView({ initialSection = "tables", onSelectPlayer }: Props) {
-  const [section, setSection] = useState<"tables" | "rankings">(initialSection);
+  const section = initialSection;
   const [standingKey, setStandingKey] = useState<StandingKey>("ipl");
 
   const [wtcCycle, setWtcCycle] = useState<string>(WTC_CYCLE_IDS[0]);
@@ -230,10 +230,6 @@ export function TablesAndRankingsView({ initialSection = "tables", onSelectPlaye
   const [gender, setGender] = useState<RankingGender>("men");
   const [format, setFormat] = useState<RankingFormat>("test");
   const [category, setCategory] = useState<RankingCategory>("batting");
-
-  useEffect(() => {
-    setSection(initialSection);
-  }, [initialSection]);
 
   const rankingRows = PLAYER_RANKINGS[gender][format][category];
   const maxRating = Math.max(100, ...rankingRows.map((r) => r.rating));
@@ -307,28 +303,6 @@ export function TablesAndRankingsView({ initialSection = "tables", onSelectPlaye
               ? "Season-by-season official final standings & champions for WTC, IPL, BBL, SA20 & WPL."
               : "Men's & Women's rankings across Test, ODI & T20I formats."}
           </p>
-        </div>
-
-        {/* Mobile-only compact switcher since desktop top nav already has Tables & Rankings */}
-        <div className="inline-flex rounded-xl bg-[#18202A] p-1 ring-1 ring-white/10 lg:hidden">
-          <button
-            type="button"
-            onClick={() => setSection("tables")}
-            className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
-              section === "tables" ? "bg-[#0057FF] text-white" : "text-slate-400"
-            }`}
-          >
-            Tables
-          </button>
-          <button
-            type="button"
-            onClick={() => setSection("rankings")}
-            className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
-              section === "rankings" ? "bg-[#0057FF] text-white" : "text-slate-400"
-            }`}
-          >
-            Rankings
-          </button>
         </div>
 
         <span className="hidden rounded-lg bg-[#18202A] px-2.5 py-1 text-[11px] text-slate-400 ring-1 ring-white/10 sm:inline-block">
