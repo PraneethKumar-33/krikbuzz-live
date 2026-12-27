@@ -269,8 +269,3 @@ See [`.env.example`](./.env.example) for the complete list:
 ### Development AI Disclosure
 Built with AI-assisted coding (architecture design, TypeScript/React implementation, SVG brand assets, unit/contract/load tests, and documentation). Every endpoint, security boundary, cricket rule, and grounding guard was verified with automated tests and live production browser checks.
 
----
-
-## Submission 3-Line Summary (`527 / 600` chars)
-
-> Krikbuzz Live is a mobile-first live cricket match centre with sub-second WebSocket fan-out, gap-free reconnect replay, over predictions with live leaderboard, AI-moderated fan chat, non-blocking commentary, and grounded Q&A. Built with Node 24, TypeScript, Express, native `ws`, React/Tailwind PWA, SQLite/PostgreSQL persistence, optional Redis pub/sub, and Gemini (`@google/genai`) protected by numeric grounding guards. Next, I would add VAPID Web Push, Kafka-backed ingestion, and edge WS gateways to scale beyond 100k concurrent fans.
